@@ -361,11 +361,14 @@ function pgBody(){
     if(!last||last.k!==k){last={k,rows:[]};gs.push(last)}
     const hs=[],qs=[],ts=[];
     (function w(bs){bs.forEach(b=>{if(b[0]==='tb'&&b[1])ts.push(b[1]);if(b[0]==='h1')hs.push(plain(b[1]));if(b[0]==='q')qs.push(b[1]);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
-    let d=hs.join(' · ');
-    if(qs.length)d+=(d?' · ':'')+(qs.length>1?`Q${qs[0]}–${qs[qs.length-1]}`:`Q${qs[0]}`);
-    if(!d&&ts.length)d=ts.length>1?`Tableaux ${ts[0]}–${ts[ts.length-1]}`:`Tableau ${ts[0]}`;
-    if(n===1)d='Couverture';
-    last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b>${n}</b><span>${d||'&nbsp;'}</span></button>`);
+    const fq=[];(function w(bs){bs.forEach(b=>{if(b[0]==='q')fq.push(b);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
+    let t=hs.join(' · ');
+    if(!t&&qs.length)t=qs.length>1?`Questions ${qs[0]} à ${qs[qs.length-1]}`:`Question ${qs[0]}`;
+    if(!t&&ts.length)t=ts.length>1?`Tableaux ${ts[0]} à ${ts[ts.length-1]}`:`Tableau ${ts[0]}`;
+    if(n===1)t='Couverture';
+    if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':'Suite du chapitre';
+    const art=fq.length?`${fq[0][1]}. ${plain(fq[0][2])}`:'';
+    last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b>${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
@@ -383,7 +386,7 @@ function chkBody(){
 }
 function openOv(kind){
   if(kind==='toc')ovp.innerHTML=head('Sommaire')+`<div class="ovb">${tocHtml()}</div>`;
-  else if(kind==='pg')ovp.innerHTML=head('Aller à la page')+`<div class="ovb">${pgBody()}</div>`;
+  else if(kind==='pg')ovp.innerHTML=head('Choisir une page')+`<div class="ovb"><p class="pghint">Touchez une page pour l’ouvrir. Sous chaque titre : la première question de la page.</p>${pgBody()}</div>`;
   else if(kind==='chk')ovp.innerHTML=head('Passages à vérifier')+chkBody();
   else ovp.innerHTML=head('Index des mots clés')+idxBody();
   ov.hidden=false;
@@ -562,7 +565,7 @@ async function showLib(){
   try{cfg=await (await fetch('years.json')).json()}catch(e){}
   $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
     const cur=LS.get('jpa_cur:'+y.y);
-    return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><b>${y.y}</b><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir'}</small></button>`}).join('')}<div class="soon2">Prochaines années<br>à venir</div></div></section>`).join('');
+    return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><span class="yt"><b>${y.y}</b><span>${y.label||''}</span><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir le livre'}</small></span></button>`}).join('')}<div class="soon2">Les prochaines années s’ajouteront ici</div></div></section>`).join('');
   $('#libc').onclick=e=>{const b=e.target.closest('.ycard');if(!b)return;const y=cfg.collections.flatMap(c=>c.years).find(x=>String(x.y)===b.dataset.y);if(y)openYear(y)};
   $('#forget').hidden=!LS.get('jpa_pw');
   updInst();
@@ -595,5 +598,5 @@ function goHome(){
   showLib();
 }
 showLib();
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 })();
