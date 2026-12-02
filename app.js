@@ -1,0 +1,587 @@
+(()=>{
+'use strict';
+let J=null;
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+const BAR=54;
+
+/* ---------- texte ---------- */
+let FIX={},FIXKEY='',DC={p:0,i:0};
+const esc=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+const fmt=s=>String(s)
+  .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+  .replace(/__(.+?)__/g,'<i>$1</i>')
+  .replace(/\^\^(.+?)\^\^/g,'<span class="acc">$1</span>')
+  .replace(/@@(.+?)@@/g,'<b class="hot">$1</b>')
+  .replace(/~~(.+?)~~/g,'<span class="nrm">$1</span>')
+  .replace(/\n/g,'<br>')
+  .replace(/\{\?(.+?)\?\}/g,(m,t)=>{
+    const id=DC.p+'.'+(DC.i++),f=FIX[id],ok=f&&f.o===t;
+    const s=ok?f.s:'d',shown=ok&&s==='f'?esc(f.t):t;
+    return `<span class="dbt ${s}" data-d="${id}" data-s="${s}" data-o="${esc(t)}" role="button" tabindex="0">${shown}</span>`;
+  });
+const nrm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘`]/g,"'").toLowerCase();
+function mapNorm(t){let o='';const m=[];for(let i=0;i<t.length;i++){const c=nrm(t[i]);for(const ch of c){o+=ch;m.push(i)}}return{o,m}}
+
+/* ---------- blocs ---------- */
+const li=a=>a.map(i=>`<li>${fmt(i)}</li>`).join('');
+const R={
+  h1:(x,k)=>`<h2 class="h1 span${k?' hk':''}">${k?`<small>${k}</small>`:''}${fmt(x)}</h2>`,
+  intro:x=>`<p class="intro">${fmt(x)}</p>`,
+  lead:x=>`<p class="lead">${fmt(x)}</p>`,
+  p:x=>`<p>${fmt(x)}</p>`,
+  pb:x=>`<p class="pb">${fmt(x)}</p>`,
+  ul:a=>`<ul>${li(a)}</ul>`,
+  ol:a=>`<ol>${li(a)}</ol>`,
+  note:x=>`<p class="note"><b class="nl">À noter :</b> ${fmt(x)}</p>`,
+  src:a=>`<ul class="src">${li(a)}</ul>`,
+  h3:x=>`<h3>${fmt(x)}</h3>`,
+  h4:x=>`<h4>${fmt(x)}</h4>`,
+  sig:(a,b)=>`<p class="sig"><b>${a}</b><br>${b}</p>`,
+  band:x=>`<header class="band"><h1>${x}</h1><span>Jeunesse<br>au Plein Air</span></header>`,
+  poster:(k,x)=>`<div class="poster"><small>${k}</small><br>${x}</div>`,
+  img:(s,a)=>`<img class="hero" src="${J.imgs[s]||s}" alt="${a||''}">`,
+  toc:()=>tocHtml(),
+  po:x=>`<p class="po">${fmt(x)}</p>`,
+  ul2:a=>`<ul class="u2">${li(a)}</ul>`,
+  urg:()=>`<div class="urg span"><small>Social-santé</small><h4>Urgence</h4><div class="uq">Qui appeler ?</div>${[
+    ['15','Samu','Urgence médicale',''],['17','Police secours','Signaler une infraction',''],['18','Pompiers','Situation de péril ou accident',''],
+    ['114','Urgence 114','Accessible par Application, internet et SMS','Pour les personnes sourdes, sourdaveugles, malentendantes et aphasiques.'],
+    ['196 et canal 16','En mer','Sauvetage en mer','Depuis le littoral : appelez le 196 ou le 112.<br>En mer : privilégiez le canal 16 de la radio VHF.'],
+    ['112','Europe','Urgence médicale - Infraction - Péril','']
+  ].map(r=>`<div class="ur"><b>${r[0]}</b><em>${r[1]}</em><span>${r[2]}</span>${r[3]?`<small>${r[3]}</small>`:''}</div>`).join('')}</div>`,
+  tb:(n,t,h,rows,o)=>{
+    o=o||{};const nc=Math.max(h.length,...rows.map(r=>Array.isArray(r)?r.length:0));
+    const cell=(c,i,last)=>{
+      let v=Array.isArray(c)?`<ul>${li(c)}</ul>`:fmt(c);
+      if(o.tel&&i===nc-1&&!Array.isArray(c))v=`<a class="tel" href="tel:${String(c).replace(/\s/g,'')}">${v}</a>`;
+      return `<td data-h="${h[i]||''}">${v}</td>`;
+    };
+    const head=h.map((x,i)=>`<th${i===h.length-1&&nc>h.length?` colspan="${nc-h.length+1}"`:''}>${x}</th>`).join('');
+    const body=rows.map(r=>Array.isArray(r)?`<tr>${r.map(cell).join('')}</tr>`:`<tr class="sec"><td colspan="${nc}">${fmt(r)}</td></tr>`).join('');
+    return `<figure class="tb span${o.plain?' plain':''}"${n?` data-n="${n}"`:''}><figcaption>${n?`Tableau ${n}. `:''}${fmt(t)}</figcaption><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${o.foot?`<div class="tfoot">${fmt(o.foot)}</div>`:''}</figure>`;
+  },
+  box:(t,bs,st)=>`<aside class="box span${st?' '+st:''}"><h3>${fmt(t)}</h3>${rb(bs)}</aside>`,
+  cols:cs=>`<div class="cols span">${cs.map(c=>`<div class="col">${rb(c)}</div>`).join('')}</div>`
+};
+function rb(bs){
+  let h='',open=false;
+  const close=()=>{if(open){h+='</section>';open=false}};
+  for(const b of bs){
+    const t=b[0];
+    if(t==='q'){close();h+=`<section class="qs" data-q="${b[1]}"><div class="q"><span class="qn">${b[1]}</span><span class="qt">${fmt(b[2])}</span></div>`;open=true;continue}
+    if(t==='h1')close();
+    h+=R[t](...b.slice(1));
+  }
+  close();return h;
+}
+
+/* ---------- sommaire ---------- */
+function tocHtml(){
+  const ok=p=>J.pages[p]||p===79;
+  return `<div class="toc">${J.toc.map(g=>{
+    if(g.dos)return `<a class="dos ti${J.pages[g.dos[1]]?'':' off'}" data-p="${g.dos[1]}"><small>DOSSIER p. ${g.dos[1]}</small><b>${g.dos[0]}</b></a>`;
+    return (g.t?`<div class="tg" style="color:${g.c}">${g.t}</div>`:'')+g.i.map(([t,p])=>`<a class="ti${ok(p)?'':' off'}${g.big?' big':''}" data-p="${p}"><span class="tt">${t}</span><span class="d"></span><b>${p}</b></a>`).join('');
+  }).join('')}</div>`;
+}
+
+/* ---------- registre pages / questions / tableaux ---------- */
+const walk=(bs,pn)=>bs.forEach(b=>{
+  if(b[0]==='q')J.Q2P[b[1]]=pn;
+  if(b[0]==='tb'&&b[1])J.T2P[b[1]]=pn;
+  if(b[0]==='cols')b[1].forEach(c=>walk(c,pn));
+  if(b[0]==='box')walk(b[2],pn);
+});
+
+/* ---------- index ---------- */
+function parseRefs(s){
+  return s.split(',').map(x=>x.trim()).filter(Boolean).map(x=>{
+    let m;
+    if((m=x.match(/^(\d+)(\s+et\s+suivant(?:e|es|s)?)?$/i)))return{k:'q',n:+m[1],more:!!m[2],x};
+    if((m=x.match(/^tableau\s+0*(\d+)(?:\s*p\.?\s*(\d+))?$/i)))return{k:'t',n:+m[1],p:m[2]?+m[2]:0,x};
+    if((m=x.match(/^(encadré|focus)\s*p\.?\s*(\d+)(?:\s*-\s*\d+)?$/i)))return{k:m[1][0].toLowerCase()==='e'?'e':'f',p:+m[2],x};
+    return{k:'?',x};
+  });
+}
+function prepare(){
+  J.Q2P={};J.T2P={};
+  Object.values(J.pages).forEach(p=>walk(p.b,p.n));
+  J.max=Math.max(...Object.keys(J.pages).map(Number));
+  J.idx=[];let cur=null;
+  J.indexRaw.split('\n').forEach(l=>{l=l.trim();if(!l)return;if(l[0]==='#'){cur=[l.slice(1),[]];J.idx.push(cur)}else{const i=l.indexOf('|');cur[1].push({t:l.slice(0,i),r:parseRefs(l.slice(i+1))})}});
+}
+function resolve(r,term){
+  if(r.k==='q'){const p=J.Q2P[r.n];return p?{p,spec:{k:'q',n:r.n,term}}:null}
+  if(r.k==='t'){const p=r.p||J.T2P[r.n];return p&&J.pages[p]?{p,spec:{k:'t',n:r.n,term}}:null}
+  if(r.k==='e'||r.k==='f')return J.pages[r.p]?{p:r.p,spec:{k:r.k,term}}:null;
+  return null;
+}
+
+/* ---------- pages ---------- */
+function blank(){const d=document.createElement('div');d.className='pg blankpg';return d}
+function inner(n){
+  const p=J.pages[n];DC={p:n,i:0};
+  const ch=p.ch&&J.ch[p.ch];
+  const bs=p.b.slice();let hero='';
+  if(bs.length&&(bs[0][0]==='band'||bs[0][0]==='img')){hero=R[bs[0][0]](...bs[0].slice(1));bs.shift()}
+  const bar=ch&&n%2===0?`<div class="bar"><div class="bi"><img class="bl" alt="JPA" src="${J.imgs.logo}"><span class="bt">${ch.t}</span><span class="bn">${p.ch}</span></div></div>`:'';
+  return `<div class="sc">${hero}<div class="main">${bar}<div class="bd">${rb(bs)}</div></div><div class="folio">Spécial Directeur &amp; Directrice ${J.year} · ${n}</div></div>`;
+}
+function mkPage(n){
+  if(n<1)return null;
+  const p=J.pages[n];
+  const a=document.createElement('article');
+  a.className='pg '+(n%2?'odd':'even');a.dataset.n=n;
+  if(!p){a.classList.add('soon');a.innerHTML=`<div class="sc"><div class="soonmsg"><b>Page ${n}</b><span>pas encore numérisée</span></div></div>`;return a}
+  const ch=p.ch&&J.ch[p.ch];
+  if(ch)for(const [k,v] of [['c1',ch.c1],['c2',ch.c2],['qc',ch.qc],['qt',ch.qt],['lc',ch.lc],['hc',ch.hc]])if(v)a.style.setProperty('--'+k,v);
+  if(p.open)a.classList.add('open');
+  if(p.cover)a.classList.add('cover');
+  a.innerHTML=inner(n);
+  return a;
+}
+/* passages à vérifier */
+function enumDoubts(){
+  const out=[];
+  for(let n=1;n<=J.max;n++){
+    if(!J.pages[n])continue;
+    const h=inner(n);
+    const tx=x=>x.replace(/<[^>]*>/g,'').replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<');
+    h.replace(/<span class="dbt \w" data-d="([^"]+)" data-s="(\w)" data-o="([^"]*)"[^>]*>(.*?)<\/span>/g,(m,id,s,o,t,off)=>{
+      const bf=tx(h.slice(Math.max(0,off-260),off)).slice(-45),af=tx(h.slice(off+m.length,off+m.length+260)).slice(0,45);
+      out.push({id,s,o,t,p:n,bf,af})});
+  }
+  return out;
+}
+
+/* ---------- livre ---------- */
+const book=$('#book');
+const st={cur:1};
+let pw=0,ph=0,spread=false,busy=false,fl=null,drag=null;
+function layout(){
+  const W=innerWidth,H=innerHeight-BAR;
+  spread=W>=900&&W/H>1.2;
+  if(spread){ph=Math.min(H-24,(W-60)/2/0.72);pw=Math.round(ph*0.72);ph=Math.round(ph)}
+  else{pw=Math.min(W,780);ph=H}
+  const bw=spread?2*pw:pw;
+  book.style.cssText=`width:${bw}px;height:${ph}px;left:${Math.round((W-bw)/2)}px;top:${spread?Math.round((H-ph)/2):0}px`;
+  book.style.setProperty('--pw',pw+'px');book.style.setProperty('--ph',ph+'px');
+  book.style.setProperty('--fs',Math.max(14.5,Math.min(18,pw/34)).toFixed(1)+'px');
+  book.classList.toggle('spread',spread);
+}
+const slotL=()=>$('.slot.L',book),slotR=()=>$('.slot.R',book);
+function render(quiet){
+  const L=slotL(),Rr=slotR();
+  L.replaceChildren();Rr.replaceChildren();
+  if(spread){const s=st.cur>>1;const a=mkPage(2*s),b=mkPage(2*s+1);if(a)L.append(a);if(b)Rr.append(b)}
+  else Rr.append(mkPage(st.cur));
+  book.classList.toggle('fade',!quiet);
+  updateUI();
+  try{localStorage.setItem('jpa_cur:'+J.year,st.cur)}catch(e){}
+}
+function updateUI(){
+  let t;
+  if(spread){const s=st.cur>>1;t=s===0?'p. 1':(2*s+1>J.max?`p. ${2*s}`:`p. ${2*s}–${2*s+1}`)}
+  else t='p. '+st.cur;
+  $('#pgl').textContent=t+' / '+J.max;
+  $('#bPrev').disabled=!canMove(-1);$('#bNext').disabled=!canMove(1);
+  refreshDbt();
+}
+const canMove=d=>spread?((st.cur>>1)+d>=0&&(st.cur>>1)+d<=(J.max>>1)):(st.cur+d>=1&&st.cur+d<=J.max);
+const newCur=d=>{if(!spread)return st.cur+d;const s=(st.cur>>1)+d;return s===0?1:2*s};
+
+function prep(dir){
+  const L=slotL(),Rr=slotR();
+  const leaf=document.createElement('div');leaf.className='leaf';
+  const f=document.createElement('div'),b=document.createElement('div');
+  f.className='face front';b.className='face back';leaf.append(f,b);
+  let from,to;const put=(el,pg)=>{if(pg)el.append(pg)};
+  if(spread){
+    const s=st.cur>>1,t=s+dir;
+    if(dir>0){put(f,mkPage(2*s+1));put(b,mkPage(2*t));Rr.replaceChildren();put(Rr,mkPage(2*t+1));from=0;to=-180}
+    else{put(f,mkPage(2*t+1));put(b,mkPage(2*s));L.replaceChildren();put(L,mkPage(2*t));from=-180;to=0}
+    leaf.style.left=pw+'px';
+  }else{
+    const c=st.cur;
+    if(dir>0){put(f,mkPage(c));Rr.replaceChildren();put(Rr,mkPage(c+1));from=0;to=-180}
+    else{put(f,mkPage(c-1));from=-180;to=0}
+    b.append(blank());leaf.style.left='0px';
+  }
+  book.classList.remove('fade');
+  book.append(leaf);
+  fl={leaf,dir,from,to,ang:from};
+  setAng(from);
+}
+function setAng(a){fl.ang=a;fl.leaf.style.transform=`rotateY(${a}deg)`;fl.leaf.style.setProperty('--sh',Math.sin(Math.abs(a)*Math.PI/180).toFixed(3))}
+function tween(to,ms,cb){
+  const from=fl.ang,t0=performance.now(),dur=Math.max(120,ms*Math.abs(to-from)/180);
+  const step=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setAng(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else cb()};
+  requestAnimationFrame(step);
+}
+function finish(commit){
+  const d=fl.dir;fl.leaf.remove();fl=null;busy=false;
+  if(commit){st.cur=newCur(d)}
+  clearHL();render(true);
+}
+function flip(dir){
+  if(!J||busy||!canMove(dir))return;
+  busy=true;clearHL();prep(dir);
+  tween(fl.to,650,()=>finish(true));
+}
+
+/* glisser avec le doigt ou la souris */
+book.addEventListener('pointerdown',e=>{
+  if(!J||busy||e.button>0)return;
+  if(e.pointerType==='mouse'){const r=book.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;if(x>.18&&x<.82)return}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now(),on:false,dir:0,p:0};
+});
+addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.on){
+    if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.4)return;
+    const dir=dx<0?1:-1;
+    if(!canMove(dir)){drag=null;return}
+    drag.on=true;drag.dir=dir;busy=true;clearHL();prep(dir);
+    try{book.setPointerCapture(e.pointerId)}catch(_){}
+  }
+  const prog=Math.min(1,Math.abs(dx)/(spread?pw*0.9:pw*0.8));
+  const p=drag.dir>0?(dx<0?prog:0):(dx>0?prog:0);
+  drag.p=p;setAng(drag.dir>0?-180*p:-180*(1-p));
+});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  if(d.on){
+    const fast=performance.now()-d.t<260;
+    const commit=d.p>.3||(d.p>.08&&fast);
+    const to=d.dir>0?(commit?-180:0):(commit?0:-180);
+    tween(to,520,()=>finish(commit));
+  }
+};
+addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
+
+/* ---------- navigation ---------- */
+const pageEl=n=>$$('.slot .pg',book).find(e=>+e.dataset.n===n);
+function goTo(p,spec){
+  if(!J.pages[p]){toast('Page '+p+' pas encore numérisée');return false}
+  if(busy)return false;
+  closeOv();clearHL();
+  st.cur=p;render();
+  requestAnimationFrame(()=>{
+    if(spec)applyHL({...spec,page:p});
+    else{const el=pageEl(p);if(el)$('.sc',el).scrollTop=0}
+  });
+  return true;
+}
+let tt;
+$('#toast').addEventListener('click',()=>{$('#toast').hidden=true});
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>{t.hidden=true},2600)}
+
+/* ---------- surbrillance ---------- */
+const STOP=new Set(['avec','pour','dans','entre','leurs','leur','sont','plus','sans','autre','autres','dont','tout','tous','cette','cela']);
+function cands(term){
+  const base=nrm(term.replace(/\(.*?\)/g,' ').replace(/[«»]/g,' ')).replace(/\s+/g,' ').trim();
+  const stem=s=>s.length>4&&s.endsWith('s')?s.slice(0,-1):s;
+  const words=[...new Set(base.split(/[^a-z0-9œ]+/).filter(w=>w.length>=5&&!STOP.has(w)).map(stem))];
+  return{full:[stem(base)],words};
+}
+function markIn(root,cs){
+  if(!cs.length)return 0;
+  let total=0;
+  const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&n.parentElement.closest('mark,.qn')?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const nodes=[];while(tw.nextNode())nodes.push(tw.currentNode);
+  for(const node of nodes){
+    const {o,m}=mapNorm(node.nodeValue);const hits=[];
+    for(const c of cs){if(!c)continue;let i=0;while((i=o.indexOf(c,i))>-1){hits.push([m[i],m[i+c.length-1]+1]);i+=c.length}}
+    if(!hits.length)continue;
+    hits.sort((a,b)=>a[0]-b[0]);
+    const mg=[];for(const h of hits){const l=mg[mg.length-1];if(l&&h[0]<=l[1])l[1]=Math.max(l[1],h[1]);else mg.push(h.slice())}
+    let cur=node;
+    for(let k=mg.length-1;k>=0;k--){
+      const [a,b]=mg[k];cur.splitText(b);const mid=cur.splitText(a);
+      const mk=document.createElement('mark');mk.className='hit';mk.textContent=mid.nodeValue;mid.replaceWith(mk);total++;
+    }
+  }
+  return total;
+}
+function applyHL(spec){
+  const pg=pageEl(spec.page);if(!pg)return;
+  const sc=$('.sc',pg);let tg=null;
+  if(spec.k==='q')tg=$(`.qs[data-q="${spec.n}"]`,pg);
+  else if(spec.k==='t')tg=$(`.tb[data-n="${spec.n}"]`,pg);
+  else if(spec.k==='e')tg=$('.box',pg);
+  else if(spec.k==='f')tg=$('.hk',pg);
+  if(tg)tg.classList.add('hl');
+  const root=(tg&&(spec.k==='q'||spec.k==='t'))?tg:($('.bd',pg)||pg);
+  const c=cands(spec.term);
+  let n=markIn(root,c.full);if(!n)n=markIn(root,c.words);
+  const first=$('mark.hit',root)||tg||sc;
+  const y=first.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-sc.clientHeight*0.28;
+  sc.scrollTop=Math.max(0,y);
+  ntSet('hl','<button type="button" class="ntb" data-act="clr">✕ Effacer la surbrillance</button>');
+}
+function clearHL(){
+  $$('mark.hit',book).forEach(m=>m.replaceWith(document.createTextNode(m.textContent)));
+  $$('.hl',book).forEach(e=>e.classList.remove('hl'));
+  ntSet('hl',null);
+}
+
+/* ---------- panneaux ---------- */
+const ov=$('#ov'),ovp=$('#ovp');
+let chips=[];
+const head=t=>`<header><b>${t}</b><button type="button" class="x" aria-label="Fermer">✕</button></header>`;
+function closeOv(){ov.hidden=true;ovp.innerHTML=''}
+function chipHtml(r,term){
+  const t=resolve(r,term);let lab;
+  const tp=r.p||J.T2P[r.n];
+  if(r.k==='q')lab='Q'+r.n+(r.more?' et suiv.':'');
+  else if(r.k==='t')lab='Tableau '+r.n+(tp?' · p.'+tp:'');
+  else if(r.k==='e')lab='Encadré p.'+r.p;
+  else if(r.k==='f')lab='Focus p.'+r.p;
+  else lab=r.x;
+  if(!t)return `<span class="chip off" title="Pas encore numérisé">${lab}</span>`;
+  chips.push(t);return `<button type="button" class="chip" data-i="${chips.length-1}">${lab}</button>`;
+}
+function idxBody(){
+  chips=[];let tot=0,ok=0;
+  const list=J.idx.map(([L,items])=>`<h4 class="il" id="il-${L}">${L}</h4>`+items.map(it=>{
+    const cs=it.r.map(r=>{tot++;const h=chipHtml(r,it.t);if(h.includes('data-i'))ok++;return h}).join('');
+    return `<div class="ie" data-n="${nrm(it.t)}"><span class="it">${it.t}</span>${cs}</div>`;
+  }).join('')).join('');
+  const letters=J.idx.map(([L])=>`<button type="button" class="lt" data-l="${L}">${L}</button>`).join('');
+  return `<div class="isb"><input id="iq" type="search" placeholder="Chercher un mot clé…" autocomplete="off"><div class="lts">${letters}</div><div class="stat">${ok} liens actifs sur ${tot} · pages numérisées : 1 à ${J.max}</div></div><div class="ovb" id="il">${list}</div>`;
+}
+const plain=t=>String(t).replace(/\*\*|__|\^\^|~~/g,'').replace(/\{\?(.+?)\?\}/g,'$1').replace(/\n/g,' ');
+function pgBody(){
+  const gs=[];let last=null;
+  for(let n=1;n<=J.max;n++){
+    const p=J.pages[n];if(!p)continue;
+    const k=p.ch||0;
+    if(!last||last.k!==k){last={k,rows:[]};gs.push(last)}
+    const hs=[],qs=[],ts=[];
+    (function w(bs){bs.forEach(b=>{if(b[0]==='tb'&&b[1])ts.push(b[1]);if(b[0]==='h1')hs.push(plain(b[1]));if(b[0]==='q')qs.push(b[1]);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
+    let d=hs.join(' · ');
+    if(qs.length)d+=(d?' · ':'')+(qs.length>1?`Q${qs[0]}–${qs[qs.length-1]}`:`Q${qs[0]}`);
+    if(!d&&ts.length)d=ts.length>1?`Tableaux ${ts[0]}–${ts[ts.length-1]}`:`Tableau ${ts[0]}`;
+    if(n===1)d='Couverture';
+    last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b>${n}</b><span>${d||'&nbsp;'}</span></button>`);
+  }
+  return gs.map(g=>{
+    const c=J.ch[g.k];
+    return `<div class="pgg"><div class="pgh"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
+  }).join('');
+}
+function chkBody(){
+  const all=enumDoubts(),todo=all.filter(d=>d.s==='d');
+  const rows=all.map(d=>{
+    const f=FIX[d.id],cur=f&&f.o===d.o&&f.s==='f'?f.t:d.o;
+    const lab=d.s==='d'?'À vérifier':d.s==='f'?'Corrigé':'Confirmé';
+    return `<div class="cr ${d.s}"><div class="crm"><b>p. ${d.p}</b><span class="cs">${lab}</span></div><div class="crt"><span class="ctx">…${esc(d.bf)}</span><b>${esc(cur)||'…'}</b><span class="ctx">${esc(d.af)}…</span></div><button type="button" class="go" data-go="${d.id}">Aller</button></div>`;
+  }).join('');
+  return `<div class="isb"><div class="stat" style="font-size:15px;color:#3a2a00">${todo.length} passage${todo.length>1?'s':''} à vérifier sur ${all.length}. Touchez un mot surligné dans la page pour le confirmer ou le corriger.</div></div><div class="ovb" id="cl">${rows||'<p>Aucun passage douteux.</p>'}<div class="cx"><button type="button" id="cpy">Copier mes corrections</button><small>Pour me les envoyer dans le chat : collez le texte copié.</small></div></div>`;
+}
+function openOv(kind){
+  if(kind==='toc')ovp.innerHTML=head('Sommaire')+`<div class="ovb">${tocHtml()}</div>`;
+  else if(kind==='pg')ovp.innerHTML=head('Aller à la page')+`<div class="ovb">${pgBody()}</div>`;
+  else if(kind==='chk')ovp.innerHTML=head('Passages à vérifier')+chkBody();
+  else ovp.innerHTML=head('Index des mots clés')+idxBody();
+  ov.hidden=false;
+  if(kind==='pg'){const on=$('.pr.on',ovp);if(on)on.scrollIntoView({block:'center'})}
+}
+function filt(q){
+  q=nrm(q.trim());let last=null,any=false;
+  $$('#il>*').forEach(el=>{
+    if(el.classList.contains('il')){if(last)last.hidden=!any;last=el;any=false;el.hidden=false;return}
+    const ok=!q||el.dataset.n.includes(q);el.hidden=!ok;if(ok)any=true;
+  });
+  if(last)last.hidden=!any;
+}
+ovp.addEventListener('input',e=>{if(e.target.id==='iq')filt(e.target.value)});
+ovp.addEventListener('click',e=>{
+  if(e.target.closest('.x')){closeOv();return}
+  const lt=e.target.closest('.lt');
+  if(lt){const h=$('#il-'+lt.dataset.l),box=$('#il');if(h&&box){$('#iq').value='';filt('');box.scrollTop=h.offsetTop}return}
+  const go=e.target.closest('[data-go]');
+  if(go){goDoubt(go.dataset.go);return}
+  if(e.target.id==='cpy'){copyFixes();return}
+  const c=e.target.closest('.chip[data-i]');
+  if(c){const t=chips[+c.dataset.i];goTo(t.p,t.spec)}
+});
+ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-p]');if(!a)return;
+  e.preventDefault();const p=+a.dataset.p;
+  if(p===79){openOv('idx');return}
+  goTo(p);
+});
+
+/* ---------- messages repliables (− / +) ---------- */
+const NT={};
+function ntSet(id,html){
+  if(html===null){delete NT[id]}
+  else NT[id]={html,min:NT[id]?NT[id].min:!!NTM[id]};
+  ntDraw();
+}
+const NTM={};
+function ntDraw(){
+  $('#nt').innerHTML=Object.entries(NT).map(([id,n])=>n.min
+    ?`<button type="button" class="ntp" data-nt="${id}" data-act="max" aria-label="Afficher le message">+</button>`
+    :`<div class="ntc">${n.html}<button type="button" class="ntm" data-nt="${id}" data-act="min" aria-label="Masquer le message">−</button></div>`).join('');
+}
+$('#nt').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const id=b.dataset.nt,a=b.dataset.act;
+  if(a==='clr'){clearHL();return}
+  if(a==='open'){openOv('chk');return}
+  if(NT[id]){NT[id].min=a==='min';NTM[id]=NT[id].min;ntDraw()}
+});
+
+/* ---------- passages à vérifier : confirmer ou corriger ---------- */
+const saveFix=()=>{try{localStorage.setItem(FIXKEY,JSON.stringify(FIX))}catch(e){}};
+function refreshDbt(){
+  if(!J)return;
+  const todo=enumDoubts().filter(d=>d.s==='d').length;
+  const bd=$('#bChkN');bd.textContent=todo;bd.hidden=!todo;
+  const here=$$('.slot .dbt.d',book).length;
+  ntSet('dbt',here?`<span class="ntt">${here} passage${here>1?'s':''} à vérifier sur cette page</span><button type="button" class="ntb" data-act="open">Voir</button>`:null);
+}
+const ed=$('#ed');
+let edId=null;
+function openEd(span){
+  edId=span.dataset.d;
+  const o=span.dataset.o,s=span.dataset.s,f=FIX[edId];
+  const cur=s==='f'&&f?f.t:o;
+  const par=span.parentElement.cloneNode(true);
+  par.querySelectorAll('.dbt').forEach(x=>{if(x.dataset.d===edId)x.classList.add('here');else x.classList.remove('d','f','k')});
+  ed.innerHTML=`<div class="edp"><h4>Passage à vérifier · p. ${edId.split('.')[0]}</h4>
+   <p class="edc">${par.innerHTML}</p>
+   <p class="edo">Texte lu au départ : <b>« ${esc(o)} »</b></p>
+   <label>Texte exact du livre<input id="edi" type="text" value="${esc(cur)}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+   <div class="edb"><button type="button" class="pri" data-ed="save">Enregistrer</button>
+   <button type="button" data-ed="ok">C’est exact</button>
+   ${s!=='d'?'<button type="button" data-ed="reset">Rétablir le doute</button>':''}
+   <button type="button" data-ed="x">Annuler</button></div></div>`;
+  ed.hidden=false;setTimeout(()=>{const i=$('#edi');i.focus();i.select()},60);
+}
+function applyFix(id,state,text){
+  const el=$(`.dbt[data-d="${id}"]`,book);
+  if(state==='d')delete FIX[id];else FIX[id]={s:state,t:text,o:el?el.dataset.o:(FIX[id]&&FIX[id].o)};
+  saveFix();
+  if(el){el.className='dbt '+state;el.dataset.s=state;el.textContent=state==='f'?text:el.dataset.o}
+  refreshDbt();
+}
+ed.addEventListener('click',e=>{
+  if(e.target===ed){ed.hidden=true;return}
+  const b=e.target.closest('[data-ed]');if(!b)return;
+  const el=$(`.dbt[data-d="${edId}"]`,book),o=el?el.dataset.o:'';
+  const a=b.dataset.ed,v=$('#edi').value;
+  if(a==='save'){if(v===o)applyFix(edId,'k',o);else applyFix(edId,'f',v);ed.hidden=true}
+  else if(a==='ok'){applyFix(edId,'k',o);ed.hidden=true}
+  else if(a==='reset'){applyFix(edId,'d');ed.hidden=true}
+  else ed.hidden=true;
+});
+ed.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ed=save]',ed).click()}});
+book.addEventListener('click',e=>{const d=e.target.closest('.dbt');if(d&&!busy)openEd(d)});
+function goDoubt(id){
+  const p=+id.split('.')[0];
+  if(!goTo(p))return;
+  setTimeout(()=>{const el=$(`.dbt[data-d="${id}"]`,book);if(!el)return;
+    const sc=el.closest('.sc');sc.scrollTop=Math.max(0,el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-sc.clientHeight*.3);
+    el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)},120);
+}
+function copyFixes(){
+  const all=enumDoubts().filter(d=>d.s!=='d');
+  const txt=`Corrections JPA ${J.year}\n`+all.map(d=>{const f=FIX[d.id];return `p.${d.p} : « ${d.o} » → ${d.s==='f'&&f?'« '+f.t+' »':'exact'}`}).join('\n');
+  const done=()=>toast('Corrections copiées');
+  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>toast('Copie impossible'));
+  else{const t=document.createElement('textarea');t.value=txt;document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(e){toast('Copie impossible')}t.remove()}
+}
+
+/* ---------- commandes ---------- */
+$('#bPrev').addEventListener('click',()=>flip(-1));
+$('#bNext').addEventListener('click',()=>flip(1));
+$('#bToc').addEventListener('click',()=>openOv('toc'));
+$('#bIdx').addEventListener('click',()=>openOv('idx'));
+$('#bPg').addEventListener('click',()=>openOv('pg'));
+$('#bChk').addEventListener('click',()=>openOv('chk'));
+$('#bHome').addEventListener('click',goHome);
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
+  if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')flip(1);
+  if(e.key==='ArrowLeft')flip(-1);
+});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;layout();render(true)},120)});
+
+/* ---------- bibliothèque, code d'accès, déchiffrement ---------- */
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const normPw=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
+const b64=u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
+async function decrypt(buf,pw){
+  const u=new Uint8Array(buf),salt=u.slice(0,16),iv=u.slice(16,28),ct=u.slice(28);
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(normPw(pw)),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+const lock=$('#lock');
+function askPw(msg){
+  return new Promise(res=>{
+    lock.hidden=false;$('#lkm').textContent=msg||'';$('#lki').value='';$('#lki').type='password';
+    setTimeout(()=>$('#lki').focus(),50);
+    const done=v=>{lock.hidden=true;lock.onsubmit=null;$('#lkx').onclick=null;res(v)};
+    lock.onsubmit=e=>{e.preventDefault();const v=$('#lki').value;if(v.trim())done(v)};
+    $('#lkx').onclick=()=>done(null);
+  });
+}
+$('#lks').addEventListener('click',()=>{const i=$('#lki');i.type=i.type==='password'?'text':'password'});
+const cache={};
+async function openYear(y){
+  const busyEl=$('#libmsg');busyEl.textContent='Ouverture…';
+  try{
+    let data=cache[y.y];
+    if(!data){
+      const r=await fetch(y.file);if(!r.ok)throw new Error('réseau');
+      const buf=Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)).buffer;
+      let pw=LS.get('jpa_pw'),msg='';
+      for(;;){
+        if(!pw){pw=await askPw(msg);if(!pw){busyEl.textContent='';return}}
+        busyEl.textContent='Déverrouillage…';
+        try{data=await decrypt(buf,pw);LS.set('jpa_pw',pw);break}
+        catch(e){pw=null;LS.del('jpa_pw');msg='Code incorrect, réessayez.'}
+      }
+      data.year=y.y;cache[y.y]=data;
+    }
+    busyEl.textContent='';
+    startBook(data,y);
+  }catch(e){busyEl.textContent='Impossible d’ouvrir ce livre : vérifiez la connexion (première ouverture) puis réessayez.'}
+}
+async function showLib(){
+  let cfg={collections:[]};
+  try{cfg=await (await fetch('years.json')).json()}catch(e){}
+  $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
+    const cur=LS.get('jpa_cur:'+y.y);
+    return `<button type="button" class="ycard" data-y="${y.y}"><b>${y.y}</b><span>${y.label||''}</span><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir'}</small></button>`}).join('')}</div></section>`).join('');
+  $('#libc').onclick=e=>{const b=e.target.closest('.ycard');if(!b)return;const y=cfg.collections.flatMap(c=>c.years).find(x=>String(x.y)===b.dataset.y);if(y)openYear(y)};
+  $('#forget').hidden=!LS.get('jpa_pw');
+}
+$('#forget').addEventListener('click',()=>{LS.del('jpa_pw');for(const k in cache)delete cache[k];$('#forget').hidden=true;$('#libmsg').textContent='Code oublié sur cet appareil.'});
+function startBook(data,y){
+  J=data;prepare();
+  FIXKEY='jpa_fix:'+y.y;try{FIX=JSON.parse(LS.get(FIXKEY)||'{}')}catch(e){FIX={}}
+  document.body.classList.add('inbook');$('#lib').hidden=true;
+  layout();
+  const c0=+LS.get('jpa_cur:'+y.y)||1;st.cur=J.pages[c0]?c0:1;
+  render();
+  setTimeout(()=>toast('Glissez une page ou touchez ‹ › pour la tourner'),700);
+}
+function goHome(){
+  if(J)LS.set('jpa_cur:'+J.year,st.cur);
+  closeOv();ed.hidden=true;clearHL();ntSet('dbt',null);
+  document.body.classList.remove('inbook');$('#lib').hidden=false;
+  showLib();
+}
+showLib();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+})();

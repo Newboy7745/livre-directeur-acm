@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Livre Directeur ACM</title>
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="theme-color" content="#15133c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="lib">
+  <div class="libin">
+    <div class="logo">📖</div>
+    <h1>Mon livre ACM</h1>
+    <p class="sub">Ma bibliothèque personnelle, disponible hors connexion.</p>
+    <div id="libc"></div>
+    <p id="libmsg" role="status"></p>
+    <button id="forget" type="button" hidden>Oublier le code sur cet appareil</button>
+  </div>
+</section>
+<form id="lock" hidden>
+  <div class="lkp">
+    <h2>Code d’accès</h2>
+    <p>Saisissez votre phrase secrète pour ouvrir le livre. Majuscules et espaces en trop sont ignorés.</p>
+    <div class="lkr"><input id="lki" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Phrase secrète"><button type="button" id="lks" aria-label="Afficher ou masquer">👁</button></div>
+    <p id="lkm" class="err" role="alert"></p>
+    <div class="lkb"><button type="button" id="lkx">Annuler</button><button type="submit" class="pri">Ouvrir</button></div>
+  </div>
+</form>
+<main id="stage">
+  <div id="book" class="book"><div class="slot L"></div><div class="slot R"></div></div>
+  <div id="nt" aria-live="polite"></div>
+  <div id="toast" hidden></div>
+</main>
+<nav id="bar" aria-label="Navigation du livre">
+  <button id="bHome" type="button" aria-label="Accueil"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span class="lb">Accueil</span></button>
+  <button id="bToc" type="button" aria-label="Sommaire"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" fill="none"/></svg><span class="lb">Sommaire</span></button>
+  <button id="bIdx" type="button" aria-label="Index"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 15l6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="lb">Index</span></button>
+  <button id="bChk" type="button" aria-label="Passages à vérifier"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3l10 18H2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><span class="lb">À vérifier</span><em id="bChkN" hidden>0</em></button>
+  <span class="sp"></span>
+  <button id="bPrev" type="button" aria-label="Page précédente">‹</button>
+  <button id="bPg" type="button" aria-label="Aller à une page"><span id="pgl">p. 1</span></button>
+  <button id="bNext" type="button" aria-label="Page suivante">›</button>
+</nav>
+<div id="ov" hidden><div id="ovp" role="dialog" aria-modal="true"></div></div>
+<div id="ed" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
