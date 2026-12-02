@@ -8,7 +8,7 @@ const BAR=54;
 /* ---------- texte ---------- */
 let FIX={},FIXKEY='',DC={p:0,i:0};
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-const fmt=s=>String(s)
+const fmt0=s=>String(s)
   .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
   .replace(/__(.+?)__/g,'<i>$1</i>')
   .replace(/\^\^(.+?)\^\^/g,'<span class="acc">$1</span>')
@@ -19,7 +19,15 @@ const fmt=s=>String(s)
     const id=DC.p+'.'+(DC.i++),f=FIX[id],ok=f&&f.o===t;
     const s=ok?f.s:'d',shown=ok&&s==='f'?esc(f.t):t;
     return `<span class="dbt ${s}" data-d="${id}" data-s="${s}" data-o="${esc(t)}" role="button" tabindex="0">${shown}</span>`;
-  });
+  }).replace(/^/,'')+'';
+const fmt=s=>xref(fmt0(s));
+function xref(h){
+  return h.split(/(<[^>]+>)/).map(t=>t[0]==='<'?t:t
+    .replace(/\b(questions?)\s+(\d{1,3})/gi,(m,w,n)=>`<span class="xr" data-x="q:${n}">${m}</span>`)
+    .replace(/\b(tableaux?)\s+(\d{1,2})(?:\s*,\s*p\.\s*(\d+))?/gi,(m,w,n,p)=>`<span class="xr" data-x="t:${n}:${p||''}">${m}</span>`)
+    .replace(/\b((?:focus|encadré)\s*p\.\s*(\d+))/gi,(m,w,p)=>`<span class="xr" data-x="${/^f/i.test(m)?'f':'e'}:${p}">${m}</span>`)
+  ).join('');
+}
 const nrm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’‘`]/g,"'").toLowerCase();
 function mapNorm(t){let o='';const m=[];for(let i=0;i<t.length;i++){const c=nrm(t[i]);for(const ch of c){o+=ch;m.push(i)}}return{o,m}}
 
@@ -368,7 +376,7 @@ function pgBody(){
     if(n===1)t='Couverture';
     if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':'Suite du chapitre';
     const art=fq.length?`${fq[0][1]}. ${plain(fq[0][2])}`:'';
-    last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b>${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
+    const cc=J.ch[k];last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b${cc?` style="background:linear-gradient(135deg,${cc.c1},${cc.c2})"`:''}>${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
@@ -485,7 +493,16 @@ ed.addEventListener('click',e=>{
   else ed.hidden=true;
 });
 ed.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('[data-ed=save]',ed).click()}});
-book.addEventListener('click',e=>{const d=e.target.closest('.dbt');if(d&&!busy)openEd(d)});
+book.addEventListener('click',e=>{
+  const d=e.target.closest('.dbt');if(d&&!busy){openEd(d);return}
+  const x=e.target.closest('.xr');if(!x||busy)return;
+  const [k,a,b]=x.dataset.x.split(':');let p=0,spec=null;
+  if(k==='q'){p=J.Q2P[+a];spec={k:'q',n:+a,term:''}}
+  else if(k==='t'){p=J.T2P[+a]||+b;spec={k:'t',n:+a,term:''}}
+  else{p=+a;spec={k,term:''}}
+  if(!p||!J.pages[p]){toast((k==='q'?'Question '+a:k==='t'?'Tableau '+a:'Page '+a)+' : pas encore numérisé'+(k==='t'?'':'e'));return}
+  goTo(p,spec);
+});
 function goDoubt(id){
   const p=+id.split('.')[0];
   if(!goTo(p))return;
@@ -598,5 +615,5 @@ function goHome(){
   showLib();
 }
 showLib();
-if('serviceWorker' in navigator){let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
+if('serviceWorker' in navigator){let rl=!!0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 })();
