@@ -378,11 +378,11 @@ function pgBody(){
     if(n===1)t='Couverture';
     if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':'Suite du chapitre';
     const art=fq.length?`${fq[0][1]}. ${plain(fq[0][2])}`:'';
-    const cc=J.ch[k];last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b${cc?` style="background:linear-gradient(135deg,${cc.c1},${cc.c2})"`:''}>${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
+    const cc=J.ch[k];last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b style="background:${cc?`linear-gradient(135deg,${cc.c1},${cc.c2})`:'#7a808b'}">${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
-    return `<div class="pgg"><div class="pgh">${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
+    return `<div class="pgg"><div class="pgh${c?'':' neu'}"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
   }).join('');
 }
 function chkBody(){
@@ -566,7 +566,7 @@ async function openYear(y){
   try{
     let data=cache[y.y];
     if(!data){
-      const r=await fetch(y.file);if(!r.ok)throw new Error('réseau');
+      const r=await fetch(y.file,{cache:'no-cache'});if(!r.ok)throw new Error('réseau');
       const buf=Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)).buffer;
       let pw=LS.get('jpa_pw'),msg='';
       for(;;){
@@ -583,7 +583,7 @@ async function openYear(y){
 }
 async function showLib(){
   let cfg={collections:[]};
-  try{cfg=await (await fetch('years.json')).json()}catch(e){}
+  try{cfg=await (await fetch('years.json',{cache:'no-cache'})).json()}catch(e){}
   $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
     const cur=LS.get('jpa_cur:'+y.y);
     return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><span class="yt"><b>${y.y}</b></span></button>`}).join('')}<div class="soon2">Les prochaines années s’ajouteront ici</div></div></section>`).join('');
