@@ -132,7 +132,7 @@ function inner(n){
   const ch=p.ch&&J.ch[p.ch];
   const bs=p.b.slice();let hero='';
   if(bs.length&&(bs[0][0]==='band'||bs[0][0]==='img')){hero=R[bs[0][0]](...bs[0].slice(1));bs.shift()}
-  const bar=ch&&n%2===0?`<div class="bar"><div class="bi"><img class="bl" alt="JPA" src="${J.imgs.logo}"><span class="bt">${ch.t}</span><span class="bn">${p.ch}</span></div></div>`:'';
+  const bar=ch?`<div class="bar"><div class="bi"><img class="bl" alt="JPA" src="${J.imgs.logo}"><span class="bp" aria-label="Page ${n}">${n}</span><span class="bt">${ch.t}</span><span class="bn">${p.ch}</span></div></div>`:'';
   return `<div class="sc">${hero}<div class="main">${bar}<div class="bd">${rb(bs)}</div></div><div class="folio">Spécial Directeur &amp; Directrice ${J.year} · ${n}</div></div>`;
 }
 function mkPage(n){
@@ -178,14 +178,16 @@ function layout(){
   book.classList.toggle('spread',spread);
 }
 const slotL=()=>$('.slot.L',book),slotR=()=>$('.slot.R',book);
-function render(quiet){
+function render(quiet,keep){
   const L=slotL(),Rr=slotR();
+  const pos={};if(keep)$$('.slot .pg',book).forEach(e=>{const sc=$('.sc',e);if(sc)pos[e.dataset.n]=sc.scrollTop});
   L.replaceChildren();Rr.replaceChildren();
   if(spread){const s=st.cur>>1;const a=mkPage(2*s),b=mkPage(2*s+1);if(a)L.append(a);if(b)Rr.append(b)}
   else Rr.append(mkPage(st.cur));
   book.classList.toggle('fade',!quiet);
+  if(keep)$$('.slot .pg',book).forEach(e=>{const v=pos[e.dataset.n];if(v){const sc=$('.sc',e);if(sc)sc.scrollTop=v}});
   updateUI();
-  try{localStorage.setItem('jpa_cur:'+J.year,st.cur)}catch(e){}
+  try{sessionStorage.setItem('jpa_sess',JSON.stringify({y:J.year,p:st.cur}))}catch(e){}
 }
 function updateUI(){
   let t;
@@ -380,7 +382,7 @@ function pgBody(){
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
-    return `<div class="pgg"><div class="pgh"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
+    return `<div class="pgg"><div class="pgh">${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
   }).join('');
 }
 function chkBody(){
@@ -532,7 +534,9 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight')flip(1);
   if(e.key==='ArrowLeft')flip(-1);
 });
-let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;layout();render(true)},120)});
+let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;
+  if(innerWidth===lw&&Math.abs(innerHeight-lh)<160){lh=innerHeight;const bw=book.style.height;layout();return}
+  lw=innerWidth;lh=innerHeight;layout();render(true,true)},150)});
 
 /* ---------- bibliothèque, code d'accès, déchiffrement ---------- */
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -582,9 +586,8 @@ async function showLib(){
   try{cfg=await (await fetch('years.json')).json()}catch(e){}
   $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
     const cur=LS.get('jpa_cur:'+y.y);
-    return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><span class="yt"><b>${y.y}</b><span>${y.label||''}</span><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir le livre'}</small></span></button>`}).join('')}<div class="soon2">Les prochaines années s’ajouteront ici</div></div></section>`).join('');
+    return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><span class="yt"><b>${y.y}</b></span></button>`}).join('')}<div class="soon2">Les prochaines années s’ajouteront ici</div></div></section>`).join('');
   $('#libc').onclick=e=>{const b=e.target.closest('.ycard');if(!b)return;const y=cfg.collections.flatMap(c=>c.years).find(x=>String(x.y)===b.dataset.y);if(y)openYear(y)};
-  $('#forget').hidden=!LS.get('jpa_pw');
   updInst();
 }
 /* installation de l'application */
@@ -598,22 +601,25 @@ $('#inst').addEventListener('click',async()=>{
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
   $('#libmsg').textContent=ios?'Touchez Partager, puis « Sur l’écran d’accueil ».':'Ouvrez le menu ⋮ du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
 });
-$('#forget').addEventListener('click',()=>{LS.del('jpa_pw');for(const k in cache)delete cache[k];$('#forget').hidden=true;$('#libmsg').textContent='Code oublié sur cet appareil.'});
 function startBook(data,y){
   J=data;prepare();
   FIXKEY='jpa_fix:'+y.y;try{FIX=JSON.parse(LS.get(FIXKEY)||'{}')}catch(e){FIX={}}
   document.body.classList.add('inbook');$('#lib').hidden=true;
   layout();
-  const c0=+LS.get('jpa_cur:'+y.y)||1;st.cur=J.pages[c0]?c0:1;
+  let c0=1;try{const ss=JSON.parse(sessionStorage.getItem('jpa_sess')||'null');if(ss&&ss.y===y.y&&ss.resume)c0=ss.p}catch(e){}
+  st.cur=J.pages[c0]?c0:1;
   render();
   setTimeout(()=>toast('Glissez une page ou touchez ‹ › pour la tourner'),700);
 }
 function goHome(){
-  if(J)LS.set('jpa_cur:'+J.year,st.cur);
+  try{sessionStorage.removeItem('jpa_sess')}catch(e){}
   closeOv();ed.hidden=true;clearHL();ntSet('dbt',null);
   document.body.classList.remove('inbook');$('#lib').hidden=false;
   showLib();
 }
-showLib();
+showLib().then(()=>{
+  try{const ss=JSON.parse(sessionStorage.getItem('jpa_sess')||'null');
+    if(ss&&LS.get('jpa_pw')){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
+});
 if('serviceWorker' in navigator){let rl=!!0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 })();

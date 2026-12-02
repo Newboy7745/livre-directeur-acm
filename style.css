@@ -317,3 +317,12 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .pr b{border-radius:50%!important;width:2.3em;height:2.3em}
 .pr.on b{box-shadow:0 0 0 3px #f08c1a}
 #pgl{white-space:nowrap}@media (max-width:420px){#bPg svg:first-child{display:none}#bPg{min-width:84px!important;padding:0 .5em!important}}
+
+.bp{flex:none;font:800 .78em/1 var(--cond);color:#fff;border-top:1.5px solid rgba(255,255,255,.7);border-bottom:1.5px solid rgba(255,255,255,.7);padding:.25em .1em;min-width:1.6em;text-align:center}
+.pg.odd .main{flex-direction:row-reverse}
+.pg.odd .bar{background:linear-gradient(180deg,var(--c1,#39aee0),var(--c2,#1b4a9e))}
+.pgh{background:#e9ebef!important;color:#2b2f38!important;border:1px solid #d5d9e0}
+.pgh i{background:#5b616d!important;color:#fff!important}
+.yt b{font-size:3rem}
+#forget{display:none!important}
+.ycard .cv{aspect-ratio:1080/2084!important}.ycard{grid-template-columns:4.6rem 1fr!important}
