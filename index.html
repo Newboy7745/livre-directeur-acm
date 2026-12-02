@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Livre Directeur ACM</title>
+<title>JPA</title>
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="theme-color" content="#15133c">
 <link rel="manifest" href="manifest.webmanifest">
@@ -16,13 +16,19 @@
 </head>
 <body>
 <section id="lib">
+  <div class="sky" aria-hidden="true"></div>
   <div class="libin">
-    <div class="logo">📖</div>
-    <h1>Mon livre ACM</h1>
-    <p class="sub">Ma bibliothèque personnelle, disponible hors connexion.</p>
+    <header class="lh">
+      <div class="lockup"><img src="icons/logo.png" alt="JPA"><span>Jeunesse<br>au Plein Air</span></div>
+      <h1>JPA</h1>
+      <p class="sub">Ma bibliothèque réglementaire, hors connexion</p>
+    </header>
     <div id="libc"></div>
     <p id="libmsg" role="status"></p>
-    <button id="forget" type="button" hidden>Oublier le code sur cet appareil</button>
+    <div class="lf">
+      <button id="inst" type="button" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12m0 0l-4.5-4.5M12 15l4.5-4.5M4 19h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>Installer l’application</button>
+      <button id="forget" type="button" hidden>Oublier le code sur cet appareil</button>
+    </div>
   </div>
 </section>
 <form id="lock" hidden>

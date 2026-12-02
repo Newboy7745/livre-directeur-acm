@@ -562,10 +562,22 @@ async function showLib(){
   try{cfg=await (await fetch('years.json')).json()}catch(e){}
   $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
     const cur=LS.get('jpa_cur:'+y.y);
-    return `<button type="button" class="ycard" data-y="${y.y}"><b>${y.y}</b><span>${y.label||''}</span><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir'}</small></button>`}).join('')}</div></section>`).join('');
+    return `<button type="button" class="ycard" data-y="${y.y}" aria-label="Ouvrir ${c.title} ${y.y}"><span class="cv"><img src="icons/cover-thumb.jpg" alt=""></span><b>${y.y}</b><small>${cur&&+cur>1?'Reprendre p. '+cur:'Ouvrir'}</small></button>`}).join('')}<div class="soon2">Prochaines années<br>à venir</div></div></section>`).join('');
   $('#libc').onclick=e=>{const b=e.target.closest('.ycard');if(!b)return;const y=cfg.collections.flatMap(c=>c.years).find(x=>String(x.y)===b.dataset.y);if(y)openYear(y)};
   $('#forget').hidden=!LS.get('jpa_pw');
+  updInst();
 }
+/* installation de l'application */
+let dip=null;
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function updInst(){$('#inst').hidden=!!isStandalone()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;updInst()});
+addEventListener('appinstalled',()=>{dip=null;$('#inst').hidden=true});
+$('#inst').addEventListener('click',async()=>{
+  if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  $('#libmsg').textContent=ios?'Touchez Partager, puis « Sur l’écran d’accueil ».':'Ouvrez le menu ⋮ du navigateur, puis « Installer l’application » ou « Ajouter à l’écran d’accueil ».';
+});
 $('#forget').addEventListener('click',()=>{LS.del('jpa_pw');for(const k in cache)delete cache[k];$('#forget').hidden=true;$('#libmsg').textContent='Code oublié sur cet appareil.'});
 function startBook(data,y){
   J=data;prepare();
