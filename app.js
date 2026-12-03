@@ -230,12 +230,12 @@ function tween(to,ms,cb){
 }
 function finish(commit){
   const d=fl.dir;fl.leaf.remove();fl=null;busy=false;
-  if(commit){st.cur=newCur(d)}
+  if(commit){st.cur=newCur(d)}else{HIST.pop();updBack()}
   clearHL();render(true);
 }
 function flip(dir){
   if(!J||busy||!canMove(dir))return;
-  busy=true;clearHL();prep(dir);
+  pushHist();busy=true;clearHL();prep(dir);
   tween(fl.to,650,()=>finish(true));
 }
 
@@ -252,7 +252,7 @@ addEventListener('pointermove',e=>{
     if(Math.abs(dx)<12||Math.abs(dx)<Math.abs(dy)*1.4)return;
     const dir=dx<0?1:-1;
     if(!canMove(dir)){drag=null;return}
-    drag.on=true;drag.dir=dir;busy=true;clearHL();prep(dir);
+    drag.on=true;drag.dir=dir;pushHist();busy=true;clearHL();prep(dir);
     try{book.setPointerCapture(e.pointerId)}catch(_){}
   }
   const prog=Math.min(1,Math.abs(dx)/(spread?pw*0.9:pw*0.8));
@@ -273,9 +273,19 @@ addEventListener('pointerup',endDrag);addEventListener('pointercancel',endDrag);
 
 /* ---------- navigation ---------- */
 const pageEl=n=>$$('.slot .pg',book).find(e=>+e.dataset.n===n);
+const HIST=[];
+function snap(){const el=pageEl(st.cur)||$('.slot .pg',book);return{p:st.cur,y:el&&$('.sc',el)?$('.sc',el).scrollTop:0}}
+function pushHist(){const s=snap();const l=HIST[HIST.length-1];if(!l||l.p!==s.p||Math.abs(l.y-s.y)>20){HIST.push(s);if(HIST.length>60)HIST.shift()}updBack()}
+function updBack(){const b=$('#back');if(!b)return;const l=HIST[HIST.length-1];b.hidden=!l;if(l)$('#backl').textContent='Retour p. '+l.p}
+function goBack(){
+  const l=HIST.pop();updBack();if(!l||busy)return;
+  closeOv();clearHL();st.cur=l.p;render();
+  requestAnimationFrame(()=>{const el=pageEl(l.p);if(el)$('.sc',el).scrollTop=l.y});
+}
 function goTo(p,spec){
   if(!J.pages[p]){toast('Page '+p+' pas encore numérisée');return false}
   if(busy)return false;
+  pushHist();
   closeOv();clearHL();
   st.cur=p;render();
   requestAnimationFrame(()=>{
@@ -528,6 +538,7 @@ $('#bIdx').addEventListener('click',()=>openOv('idx'));
 $('#bPg').addEventListener('click',()=>openOv('pg'));
 $('#bChk').addEventListener('click',()=>openOv('chk'));
 $('#bHome').addEventListener('click',goHome);
+$('#back').addEventListener('click',goBack);
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
   if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
@@ -590,6 +601,15 @@ async function showLib(){
   $('#libc').onclick=e=>{const b=e.target.closest('.ycard');if(!b)return;const y=cfg.collections.flatMap(c=>c.years).find(x=>String(x.y)===b.dataset.y);if(y)openYear(y)};
   updInst();
 }
+/* partage */
+const SHARE_URL='https://tinyurl.com/jpa-directeur-acm';
+const SHARE_TXT='Télécharger le livret Spécial Directeur et Directrice ACM qui est la revue juridique de référence publiée par Jeunesse au Plein Air (JPA) à destination des responsables, adjoints et équipes d’Accueils Collectifs de Mineurs (ACM). Elle rassemble plus de 200 questions-réponses validées par des experts juridiques et de terrain.';
+$('#share').addEventListener('click',async()=>{
+  const data={title:'Spécial Directeur et Directrice ACM',text:SHARE_TXT,url:SHARE_URL};
+  if(navigator.share){try{await navigator.share(data)}catch(e){}return}
+  const t=SHARE_TXT+'\n'+SHARE_URL;
+  try{await navigator.clipboard.writeText(t);$('#libmsg').textContent='Message et lien copiés : collez-les où vous voulez.'}catch(e){$('#libmsg').textContent=SHARE_URL}
+});
 /* installation de l'application */
 let dip=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
@@ -612,6 +632,7 @@ function startBook(data,y){
   setTimeout(()=>toast('Glissez une page ou touchez ‹ › pour la tourner'),700);
 }
 function goHome(){
+  HIST.length=0;updBack();
   try{sessionStorage.removeItem('jpa_sess')}catch(e){}
   closeOv();ed.hidden=true;clearHL();ntSet('dbt',null);
   document.body.classList.remove('inbook');$('#lib').hidden=false;
