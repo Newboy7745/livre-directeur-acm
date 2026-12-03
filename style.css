@@ -336,3 +336,10 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 #back.min #backGo{padding:.35em .3em .35em .45em}
 #back.min #backGo:disabled{opacity:1}
 #toast{bottom:64px!important}
+#back{bottom:6px;left:8px;padding:2px;gap:2px}
+#back button{font-size:13px}
+#back svg{width:14px;height:14px}
+#backGo{padding:.15em .5em .15em .45em}
+#back.min #backGo{padding:.15em .25em .15em .35em}
+#backT{width:22px;height:22px;font-size:16px!important}
+.bd{padding-bottom:2.6em}
