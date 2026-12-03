@@ -276,9 +276,10 @@ const pageEl=n=>$$('.slot .pg',book).find(e=>+e.dataset.n===n);
 const HIST=[];
 function snap(){const el=pageEl(st.cur)||$('.slot .pg',book);return{p:st.cur,y:el&&$('.sc',el)?$('.sc',el).scrollTop:0}}
 function pushHist(){const s=snap();const l=HIST[HIST.length-1];if(!l||l.p!==s.p||Math.abs(l.y-s.y)>20){HIST.push(s);if(HIST.length>60)HIST.shift()}updBack()}
-function updBack(){const b=$('#back');if(!b)return;const l=HIST[HIST.length-1];b.hidden=!l;if(l)$('#backl').textContent='Retour p. '+l.p}
+function updBack(){const l=HIST[HIST.length-1];$('#backl').textContent=l?'Retour p. '+l.p:'Aucune page précédente';$('#backGo').disabled=!l}
+function backOpen(o){$('#back').classList.toggle('min',!o);$('#backT').textContent=o?'−':'+'}
 function goBack(){
-  const l=HIST.pop();updBack();if(!l||busy)return;
+  const l=HIST.pop();updBack();if(!HIST.length)backOpen(false);if(!l||busy)return;
   closeOv();clearHL();st.cur=l.p;render();
   requestAnimationFrame(()=>{const el=pageEl(l.p);if(el)$('.sc',el).scrollTop=l.y});
 }
@@ -512,6 +513,7 @@ book.addEventListener('click',e=>{
   if(k==='q'){p=J.Q2P[+a];spec={k:'q',n:+a,term:''}}
   else if(k==='t'){p=J.T2P[+a]||+b;spec={k:'t',n:+a,term:''}}
   else{p=+a;spec={k,term:''}}
+  if(p&&J.pages[p])setTimeout(()=>backOpen(true),0);
   if(!p||!J.pages[p]){toast((k==='q'?'Question '+a:k==='t'?'Tableau '+a:'Page '+a)+' : pas encore numérisé'+(k==='t'?'':'e'));return}
   goTo(p,spec);
 });
@@ -538,7 +540,8 @@ $('#bIdx').addEventListener('click',()=>openOv('idx'));
 $('#bPg').addEventListener('click',()=>openOv('pg'));
 $('#bChk').addEventListener('click',()=>openOv('chk'));
 $('#bHome').addEventListener('click',goHome);
-$('#back').addEventListener('click',goBack);
+$('#backGo').addEventListener('click',()=>{if($('#back').classList.contains('min'))backOpen(true);else goBack()});
+$('#backT').addEventListener('click',()=>backOpen($('#back').classList.contains('min')));
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
   if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
@@ -632,7 +635,7 @@ function startBook(data,y){
   setTimeout(()=>toast('Glissez une page ou touchez ‹ › pour la tourner'),700);
 }
 function goHome(){
-  HIST.length=0;updBack();
+  HIST.length=0;updBack();backOpen(false);
   try{sessionStorage.removeItem('jpa_sess')}catch(e){}
   closeOv();ed.hidden=true;clearHL();ntSet('dbt',null);
   document.body.classList.remove('inbook');$('#lib').hidden=false;
