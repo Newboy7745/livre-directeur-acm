@@ -556,13 +556,23 @@ let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 const normPw=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 const b64=u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
-async function decrypt(buf,pw){
-  const u=new Uint8Array(buf),salt=u.slice(0,16),iv=u.slice(16,28),ct=u.slice(28);
-  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(normPw(pw)),'PBKDF2',false,['deriveKey']);
-  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:310000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
-  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
-  return JSON.parse(new TextDecoder().decode(pt));
+const ub=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+async function openWith(F,k){
+  const dk=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(F.w[0])},k,ub(F.w[1]));
+  const key=await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(F.iv)},key,ub(F.ct))));
 }
+async function decLink(F,lk){
+  const k=await crypto.subtle.importKey('raw',ub(lk),'AES-GCM',false,['decrypt']);
+  return openWith({...F,w:F.wl},k);
+}
+async function decrypt(F,pw){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(normPw(pw)),'PBKDF2',false,['deriveKey']);
+  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(F.salt),iterations:F.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  return openWith({...F,w:F.wp},k);
+}
+/* lien magique : la clé est lue puis retirée de la barre d'adresse */
+(()=>{const m=location.hash.match(/k=([A-Za-z0-9_-]{20,})/);if(m){LS.set('jpa_lk',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
 const lock=$('#lock');
 function askPw(msg){
   return new Promise(res=>{
@@ -581,12 +591,15 @@ async function openYear(y){
     let data=cache[y.y];
     if(!data){
       const r=await fetch(y.file,{cache:'no-cache'});if(!r.ok)throw new Error('réseau');
-      const buf=Uint8Array.from(atob((await r.text()).trim()),c=>c.charCodeAt(0)).buffer;
-      let pw=LS.get('jpa_pw'),msg='';
+      const F=JSON.parse(await r.text());
+      const lk=LS.get('jpa_lk');
+      if(lk){try{data=await decLink(F,lk)}catch(e){LS.del('jpa_lk')}}
+      let pw=data?'x':LS.get('jpa_pw'),msg='';
       for(;;){
         if(!pw){pw=await askPw(msg);if(!pw){busyEl.textContent='';return}}
         busyEl.textContent='Déverrouillage…';
-        try{data=await decrypt(buf,pw);LS.set('jpa_pw',pw);break}
+        if(data)break;
+        try{data=await decrypt(F,pw);LS.set('jpa_pw',pw);break}
         catch(e){pw=null;LS.del('jpa_pw');msg='Code incorrect, réessayez.'}
       }
       data.year=y.y;cache[y.y]=data;
@@ -605,7 +618,7 @@ async function showLib(){
   updInst();
 }
 /* partage */
-const SHARE_URL='https://tinyurl.com/jpa-directeur-acm';
+const SHARE_URL='https://tinyurl.com/jpa-acm-62zs7';
 const SHARE_TXT='Télécharger le livret Spécial Directeur et Directrice ACM qui est la revue juridique de référence publiée par Jeunesse au Plein Air (JPA) à destination des responsables, adjoints et équipes d’Accueils Collectifs de Mineurs (ACM). Elle rassemble plus de 200 questions-réponses validées par des experts juridiques et de terrain.';
 $('#share').addEventListener('click',async()=>{
   const data={title:'Spécial Directeur et Directrice ACM',text:SHARE_TXT,url:SHARE_URL};
@@ -643,7 +656,7 @@ function goHome(){
 }
 showLib().then(()=>{
   try{const ss=JSON.parse(sessionStorage.getItem('jpa_sess')||'null');
-    if(ss&&LS.get('jpa_pw')){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
+    if(ss&&(LS.get('jpa_pw')||LS.get('jpa_lk'))){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
 });
 if('serviceWorker' in navigator){let rl=!!0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 })();
