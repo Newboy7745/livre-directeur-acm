@@ -51,6 +51,7 @@ const R={
   img:(s,a)=>`<img class="hero" src="${J.imgs[s]||s}" alt="${a||''}">`,
   toc:()=>tocHtml(),
   idxp:()=>idxPage(),
+  logos:(s,t)=>`<img class="logos span" src="${J.imgs[s]||s}" alt="${t||''}">`,
   big:x=>`<h2 class="h1big span">${fmt(x)}</h2>`,
   orgs:a=>`<div class="orgs">${a.map(([k,n,t,w])=>`<p><b>${k} ${fmt(n)}</b><br>📞 <a href="tel:${t.replace(/ /g,'')}">${t}</a> – <a href="https://${w}" target="_blank" rel="noopener">${w}</a></p>`).join('')}</div>`,
   cred:a=>`<div class="cred span">${a.map(([k,v])=>`<p><b>${k}</b><br>${fmt(v)}</p>`).join('')}</div>`,
