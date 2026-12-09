@@ -355,3 +355,4 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .pg .tb.temp td.rh.spc{background:#fff!important;color:var(--navy)!important}
 .pg[style*="--tc"] .tb tr.sec td{background:var(--tc)!important;color:#fff!important}
 .bd .q,.bd .h1,.bd h3,.bd h4,.bd .po,.tb figcaption{break-inside:avoid;break-after:avoid}
+.qrb{display:flex;align-items:center;gap:.8em;margin:.6em 0;text-decoration:none;color:var(--navy);font:700 .95em var(--cond);break-inside:avoid}.qrb img{width:7.5em;height:7.5em;border:1px solid #ccc;border-radius:.3em;background:#fff;flex:none}

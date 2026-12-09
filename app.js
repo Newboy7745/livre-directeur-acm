@@ -50,6 +50,7 @@ const R={
   poster:(k,x)=>`<div class="poster"><small>${k}</small><br>${x}</div>`,
   img:(s,a)=>`<img class="hero" src="${J.imgs[s]||s}" alt="${a||''}">`,
   toc:()=>tocHtml(),
+  qr:(s,u,c)=>`<a class="qrb" href="${u}" target="_blank" rel="noopener"><img src="${J.imgs[s]||s}" alt="QR code"><span>${c||u}</span></a>`,
   po:x=>`<p class="po">${fmt(x)}</p>`,
   ul2:a=>`<ul class="u2">${li(a)}</ul>`,
   urg:()=>`<div class="urg span"><small>Social-santé</small><h4>Urgence</h4><div class="uq">Qui appeler ?</div>${[
