@@ -376,3 +376,11 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
  #bar #back button{font-size:13px!important;padding:0 .3em!important}
  #bar #backT{width:22px!important;height:22px!important;font-size:15px!important}
 }
+/* bouton Retour : jaune, en forme de flèche */
+#bar #back{background:#ffd21f!important;color:#14213d;border-radius:0 10px 10px 0!important;padding:3px 4px 3px 16px!important;clip-path:polygon(14px 0,100% 0,100% 100%,14px 100%,0 50%);box-shadow:none}
+#bar #back button{color:#14213d!important;font-weight:800!important}
+#bar #back svg path{stroke:#14213d}
+#bar #backT{background:#14213d!important;color:#ffd21f!important;border-radius:7px!important}
+#bar #backGo:disabled{opacity:.75}
+@media (max-width:520px){#bar #back{padding:2px 3px 2px 14px!important;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}}
+#bar #back #backT{background:#14213d!important;color:#ffd21f!important;border-radius:7px!important}
