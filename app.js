@@ -53,7 +53,7 @@ const R={
   idxp:()=>idxPage(),
   logos:(s,t)=>`<img class="logos span" src="${J.imgs[s]||s}" alt="${t||''}">`,
   big:x=>`<h2 class="h1big span">${fmt(x)}</h2>`,
-  orgs:a=>`<div class="orgs">${a.map(([k,n,t,w])=>`<p><b>${k} ${fmt(n)}</b><br>📞 <a href="tel:${t.replace(/ /g,'')}">${t}</a> – <a href="https://${w}" target="_blank" rel="noopener">${w}</a></p>`).join('')}</div>`,
+  orgs:a=>`<div class="orgs">${a.map(([k,n,t,w])=>`<p><b><span class="of" title="${k.includes('–')?'Organisateur et formateur':k==='O'?'Organisateur':'Formateur'}">${k.split(' – ').join(' – ')}</span> ${fmt(n)}</b><br>📞 <a href="tel:${t.replace(/ /g,'')}">${t}</a> – <a href="https://${w}" target="_blank" rel="noopener">${w}</a></p>`).join('')}</div>`,
   cred:a=>`<div class="cred span">${a.map(([k,v])=>`<p><b>${k}</b><br>${fmt(v)}</p>`).join('')}</div>`,
   qr:(s,u,c)=>`<a class="qrb" href="${u}" target="_blank" rel="noopener"><img src="${J.imgs[s]||s}" alt="QR code"><span>${c||u}</span></a>`,
   po:x=>`<p class="po">${fmt(x)}</p>`,

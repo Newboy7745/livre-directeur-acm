@@ -409,3 +409,5 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .cred{columns:3 11em;column-gap:1.2em;font-size:.82em}
 .cred p{break-inside:avoid;margin:0 0 .45em}
 .logos{display:block;width:100%;max-width:560px;margin:.4em auto 0;background:#fff;border-radius:8px;padding:.6em}
+.orgs .of,.ofl{color:var(--red);font-family:var(--cond);font-weight:700;font-style:normal}
+.ofl{font-size:1.05em}
