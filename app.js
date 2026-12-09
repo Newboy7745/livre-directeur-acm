@@ -141,7 +141,7 @@ function inner(n){
   const ch=p.ch&&J.ch[p.ch];
   const bs=p.b.slice();let hero='';
   if(bs.length&&(bs[0][0]==='band'||bs[0][0]==='img')){hero=R[bs[0][0]](...bs[0].slice(1));bs.shift()}
-  const bar=ch?`<div class="bar"><div class="bi"><img class="bl" alt="JPA" src="${J.imgs.logo}"><span class="bp" aria-label="Page ${n}">${n}</span><span class="bt">${ch.t}</span><span class="bn">${p.ch}</span></div></div>`:'';
+  const bar=ch?`<div class="bar"><div class="bi"><img class="bl" alt="JPA" src="${J.imgs.logo}"><span class="bp" aria-label="Page ${n}">${n}</span><span class="bt">${ch.t}</span><span class="bn${ch.n?' bnw':''}">${ch.n||p.ch}</span></div></div>`:'';
   return `<div class="sc">${hero}<div class="main">${bar}<div class="bd">${rb(bs)}</div></div><div class="folio">Spécial Directeur &amp; Directrice ${J.year} · ${n}</div></div>`;
 }
 function mkPage(n){
@@ -285,7 +285,7 @@ const pageEl=n=>$$('.slot .pg',book).find(e=>+e.dataset.n===n);
 const HIST=[];
 function snap(){const el=pageEl(st.cur)||$('.slot .pg',book);return{p:st.cur,y:el&&$('.sc',el)?$('.sc',el).scrollTop:0}}
 function pushHist(){const s=snap();const l=HIST[HIST.length-1];if(!l||l.p!==s.p||Math.abs(l.y-s.y)>20){HIST.push(s);if(HIST.length>60)HIST.shift()}updBack()}
-function updBack(){const l=HIST[HIST.length-1];$('#backl').textContent=l?'Retour p. '+l.p:'Aucune page précédente';$('#backGo').disabled=!l}
+function updBack(){const l=HIST[HIST.length-1];$('#backl').innerHTML=l?'<span class="bw">Retour </span>p. '+l.p:'<span class="bw">Aucune page précédente</span><span class="bn2">—</span>';$('#backGo').disabled=!l}
 function backOpen(o){$('#back').classList.toggle('min',!o);$('#backT').textContent=o?'−':'+'}
 function goBack(){
   const l=HIST.pop();updBack();if(!HIST.length)backOpen(false);if(!l||busy)return;
@@ -389,20 +389,20 @@ function pgBody(){
     const p=J.pages[n];if(!p)continue;
     const k=p.ch||0;
     if(!last||last.k!==k){last={k,rows:[]};gs.push(last)}
-    const hs=[],qs=[],ts=[];
-    (function w(bs){bs.forEach(b=>{if(b[0]==='tb'&&b[1])ts.push(b[1]);if(b[0]==='h1')hs.push(plain(b[1]));if(b[0]==='q')qs.push(b[1]);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
+    const hs=[],qs=[],ts=[];var s3='';
+    (function w(bs){bs.forEach(b=>{if(b[0]==='tb'&&b[1])ts.push(b[1]);if(b[0]==='h1')hs.push(plain(b[1]));if(b[0]==='h3'||(b[0]==='box'&&b[1]))(s3=s3||plain(b[0]==='h3'?b[1]:b[1]));if(b[0]==='q')qs.push(b[1]);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
     const fq=[];(function w(bs){bs.forEach(b=>{if(b[0]==='q')fq.push(b);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
     let t=hs.join(' · ');
     if(!t&&qs.length)t=qs.length>1?`Questions ${qs[0]} à ${qs[qs.length-1]}`:`Question ${qs[0]}`;
     if(!t&&ts.length)t=ts.length>1?`Tableaux ${ts[0]} à ${ts[ts.length-1]}`:`Tableau ${ts[0]}`;
     if(n===1)t='Couverture';
-    if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':'Suite du chapitre';
+    if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':(s3||'Suite du chapitre');
     const art=fq.length?`${fq[0][1]}. ${plain(fq[0][2])}`:'';
     const cc=J.ch[k];last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b style="background:${cc?`linear-gradient(135deg,${cc.c1},${cc.c2})`:'#7a808b'}">${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
-    return `<div class="pgg"><div class="pgh${c?'':' neu'}"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i>${g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
+    return `<div class="pgg"><div class="pgh${c?'':' neu'}"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i${c.n?' class="iw"':''}>${c.n||g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
   }).join('');
 }
 function chkBody(){
