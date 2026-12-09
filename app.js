@@ -59,17 +59,25 @@ const R={
     ['112','Europe','Urgence médicale - Infraction - Péril','']
   ].map(r=>`<div class="ur"><b>${r[0]}</b><em>${r[1]}</em><span>${r[2]}</span>${r[3]?`<small>${r[3]}</small>`:''}</div>`).join('')}</div>`,
   tb:(n,t,h,rows,o)=>{
-    o=o||{};const nc=Math.max(h.length,...rows.map(r=>Array.isArray(r)?r.length:0));
-    const cell=(c,i,last)=>{
+    o=o||{};
+    const isObj=c=>c&&typeof c==='object'&&!Array.isArray(c);
+    const nc=o.nc||Math.max(h.length,...rows.map(r=>Array.isArray(r)?r.reduce((s,c)=>s+(isObj(c)&&c.cs||1),0):0));
+    const cell=(c,i,rh)=>{
+      let at='',cl=rh?'rh':'';
+      if(isObj(c)){if(c.h)rh=false;if(c.cs)at+=` colspan="${c.cs}"`;if(c.rs)at+=` rowspan="${c.rs}"`;if(c.c)cl+=' '+c.c;if(c.h)cl+=' rh';c=c.t}
       let v=Array.isArray(c)?`<ul>${li(c)}</ul>`:fmt(c);
       if(o.tel&&i===nc-1&&!Array.isArray(c))v=`<a class="tel" href="tel:${String(c).replace(/\s/g,'')}">${v}</a>`;
-      return `<td data-h="${h[i]||''}">${v}</td>`;
+      return `<td${cl?` class="${cl.trim()}"`:''} data-h="${h[i]||''}"${at}>${v}</td>`;
     };
-    const head=h.map((x,i)=>`<th${i===h.length-1&&nc>h.length?` colspan="${nc-h.length+1}"`:''}>${x}</th>`).join('');
-    const body=rows.map(r=>Array.isArray(r)?`<tr>${r.map(cell).join('')}</tr>`:`<tr class="sec"><td colspan="${nc}">${fmt(r)}</td></tr>`).join('');
-    return `<figure class="tb span${o.plain?' plain':''}"${n?` data-n="${n}"`:''}><figcaption>${n?`Tableau ${n}. `:''}${fmt(t)}</figcaption><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${o.foot?`<div class="tfoot">${fmt(o.foot)}</div>`:''}</figure>`;
+    const head=h.map((x,i)=>`<th${i===h.length-1&&nc>h.length?` colspan="${nc-h.length+1}"`:''}>${fmt(x)}</th>`).join('');
+    const body=rows.map(r=>{
+      if(Array.isArray(r))return `<tr>${r.map((c,i)=>cell(c,i,i===0)).join('')}</tr>`;
+      if(isObj(r)&&r.r)return `<tr>${r.r.map((c,i)=>cell(c,i+(r.o||1),false)).join('')}</tr>`;
+      return `<tr class="sec"><td colspan="${nc}">${fmt(r)}</td></tr>`;
+    }).join('');
+    return `<figure class="tb span${o.plain?' plain':''}${o.cls?' '+o.cls:''}"${n?` data-n="${n}"`:''}><figcaption>${n?`Tableau ${n}. `:''}${fmt(t)}</figcaption><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${o.foot?`<div class="tfoot">${fmt(o.foot)}</div>`:''}</figure>`;
   },
-  box:(t,bs,st)=>`<aside class="box span${st?' '+st:''}"><h3>${fmt(t)}</h3>${rb(bs)}</aside>`,
+  box:(t,bs,st)=>`<aside class="box span${st?' '+st:''}">${t?`<h3>${fmt(t)}</h3>`:''}${rb(bs)}</aside>`,
   cols:cs=>`<div class="cols span">${cs.map(c=>`<div class="col">${rb(c)}</div>`).join('')}</div>`
 };
 function rb(bs){
@@ -142,7 +150,7 @@ function mkPage(n){
   a.className='pg '+(n%2?'odd':'even');a.dataset.n=n;
   if(!p){a.classList.add('soon');a.innerHTML=`<div class="sc"><div class="soonmsg"><b>Page ${n}</b><span>pas encore numérisée</span></div></div>`;return a}
   const ch=p.ch&&J.ch[p.ch];
-  if(ch)for(const [k,v] of [['c1',ch.c1],['c2',ch.c2],['qc',ch.qc],['qt',ch.qt],['lc',ch.lc],['hc',ch.hc]])if(v)a.style.setProperty('--'+k,v);
+  if(ch)for(const [k,v] of [['c1',ch.c1],['c2',ch.c2],['qc',ch.qc],['qt',ch.qt],['lc',ch.lc],['hc',ch.hc],['tc',ch.tc],['bx',ch.bx]])if(v)a.style.setProperty('--'+k,v);
   if(p.open)a.classList.add('open');
   if(p.cover)a.classList.add('cover');
   a.innerHTML=inner(n);
