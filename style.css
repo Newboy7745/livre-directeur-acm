@@ -395,3 +395,16 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 #bar #backGo:not([hidden])+#fwdGo:not([hidden]){border-left:2px solid rgba(20,33,61,.35)!important}
 #backT{display:none!important}
 @media (max-width:520px){#bar #back button{padding:0 .3em!important;font-size:12.5px!important}#bar #back svg{width:14px;height:14px}}
+
+.idxp .idxgo{display:block;margin:.2em auto 1em;border:0;border-radius:999px;padding:.6em 1.2em;background:#ffd21f;color:#1d1a4d;font:800 1em var(--cond);cursor:pointer}
+.idxcols{columns:2 15em;column-gap:1.6em;font-size:.86em}
+.idxcols .il{break-after:avoid}
+.idxcols .ie{break-inside:avoid;margin:.15em 0}
+.idxcols .chip{font-size:.85em}
+.backcov{display:block;width:100%;height:auto;border-radius:6px}
+.h1big{font:800 2.2em var(--cond);color:var(--navy);margin:.1em 0 .4em}
+.orgs{columns:2 14em;column-gap:1.4em;font-size:.88em}
+.orgs p{break-inside:avoid;margin:0 0 .55em}
+.orgs a{color:inherit}
+.cred{columns:3 11em;column-gap:1.2em;font-size:.82em}
+.cred p{break-inside:avoid;margin:0 0 .45em}

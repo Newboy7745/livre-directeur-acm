@@ -50,6 +50,10 @@ const R={
   poster:(k,x)=>`<div class="poster"><small>${k}</small><br>${x}</div>`,
   img:(s,a)=>`<img class="hero" src="${J.imgs[s]||s}" alt="${a||''}">`,
   toc:()=>tocHtml(),
+  idxp:()=>idxPage(),
+  big:x=>`<h2 class="h1big span">${fmt(x)}</h2>`,
+  orgs:a=>`<div class="orgs">${a.map(([k,n,t,w])=>`<p><b>${k} ${fmt(n)}</b><br>📞 <a href="tel:${t.replace(/ /g,'')}">${t}</a> – <a href="https://${w}" target="_blank" rel="noopener">${w}</a></p>`).join('')}</div>`,
+  cred:a=>`<div class="cred span">${a.map(([k,v])=>`<p><b>${k}</b><br>${fmt(v)}</p>`).join('')}</div>`,
   qr:(s,u,c)=>`<a class="qrb" href="${u}" target="_blank" rel="noopener"><img src="${J.imgs[s]||s}" alt="QR code"><span>${c||u}</span></a>`,
   po:x=>`<p class="po">${fmt(x)}</p>`,
   ul2:a=>`<ul class="u2">${li(a)}</ul>`,
@@ -392,6 +396,13 @@ function idxBody(){
   const letters=J.idx.map(([L])=>`<button type="button" class="lt" data-l="${L}">${L}</button>`).join('');
   return `<div class="isb"><input id="iq" type="search" placeholder="Chercher un mot clé…" autocomplete="off"><div class="lts">${letters}</div><div class="stat">${ok} liens actifs sur ${tot} · pages numérisées : 1 à ${J.max}</div></div><div class="ovb" id="il">${list}</div>`;
 }
+let IDXC=null;
+function idxPage(){
+  if(!IDXC){IDXC=[];}
+  const lab=r=>{const tp=r.p||J.T2P[r.n];return r.k==='q'?'Q'+r.n+(r.more?' et suiv.':''):r.k==='t'?'Tableau '+r.n+(tp?' · p.'+tp:''):r.k==='e'?'Encadré p.'+r.p:r.k==='f'?'Focus p.'+r.p:r.x};
+  const list=J.idx.map(([L,items])=>`<h4 class="il">${L}</h4>`+items.map(it=>`<div class="ie"><span class="it">${it.t}</span>${it.r.map(r=>{const t=resolve(r,it.t);if(!t)return `<span class="chip off">${lab(r)}</span>`;IDXC.push(t);return `<button type="button" class="chip" data-ic="${IDXC.length-1}">${lab(r)}</button>`}).join('')}</div>`).join('')).join('');
+  return `<div class="span idxp"><button type="button" class="idxgo" data-oi="1">🔎 Ouvrir l’index avec recherche</button><div class="idxcols">${list}</div></div>`;
+}
 const plain=t=>String(t).replace(/\*\*|__|\^\^|~~/g,'').replace(/\{\?(.+?)\?\}/g,'$1').replace(/\n/g,' ');
 function pgBody(){
   const gs=[];let last=null;
@@ -453,9 +464,10 @@ ovp.addEventListener('click',e=>{
 });
 ov.addEventListener('click',e=>{if(e.target===ov)closeOv()});
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-oi]')){openOv('idx');return}
+  const ic=e.target.closest('[data-ic]');if(ic){e.preventDefault();const t=IDXC[+ic.dataset.ic];if(t)goTo(t.p,t.spec);return}
   const a=e.target.closest('[data-p]');if(!a)return;
   e.preventDefault();const p=+a.dataset.p;
-  if(p===79){openOv('idx');return}
   goTo(p);
 });
 
