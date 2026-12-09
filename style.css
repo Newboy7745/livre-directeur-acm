@@ -384,3 +384,14 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 #bar #backGo:disabled{opacity:.75}
 @media (max-width:520px){#bar #back{padding:2px 3px 2px 14px!important;clip-path:polygon(12px 0,100% 0,100% 100%,12px 100%,0 50%)}}
 #bar #back #backT{background:#14213d!important;color:#ffd21f!important;border-radius:7px!important}
+
+/* Retour / Avancer */
+#bar #back[hidden]{display:none!important}
+#bar #back{clip-path:none!important;border-radius:999px!important;padding:3px!important;gap:2px!important;background:#ffd21f!important}
+#bar #back button{height:34px;border-radius:999px!important;padding:0 .55em!important;gap:.25em;display:flex;align-items:center}
+#bar #back button[hidden]{display:none!important}
+#bar #backGo{border-radius:999px 8px 8px 999px!important}
+#bar #fwdGo{border-radius:8px 999px 999px 8px!important}
+#bar #backGo:not([hidden])+#fwdGo:not([hidden]){border-left:2px solid rgba(20,33,61,.35)!important}
+#backT{display:none!important}
+@media (max-width:520px){#bar #back button{padding:0 .3em!important;font-size:12.5px!important}#bar #back svg{width:14px;height:14px}}
