@@ -410,7 +410,7 @@ function pgBody(){
   const gs=[];let last=null;
   for(let n=1;n<=J.max;n++){
     const p=J.pages[n];if(!p)continue;
-    const k=p.ch||0;
+    const k=p.ch||(n>3?'end':0);
     if(!last||last.k!==k){last={k,rows:[]};gs.push(last)}
     const hs=[],qs=[],ts=[];var s3='';
     (function w(bs){bs.forEach(b=>{if(b[0]==='tb'&&b[1])ts.push(b[1]);if(b[0]==='h1')hs.push(plain(b[1]));if(b[0]==='h3'||(b[0]==='box'&&b[1]))(s3=s3||plain(b[0]==='h3'?b[1]:b[1]));if(b[0]==='q')qs.push(b[1]);if(b[0]==='cols')b[1].forEach(w);if(b[0]==='box')w(b[2])})})(p.b);
@@ -419,13 +419,14 @@ function pgBody(){
     if(!t&&qs.length)t=qs.length>1?`Questions ${qs[0]} à ${qs[qs.length-1]}`:`Question ${qs[0]}`;
     if(!t&&ts.length)t=ts.length>1?`Tableaux ${ts[0]} à ${ts[ts.length-1]}`:`Tableau ${ts[0]}`;
     if(n===1)t='Couverture';
+    else if(n===78)t='Infos pratiques';else if(n===79)t='Index';else if(n===80)t='Dos de couverture';
     if(!t)t=n===2?'Avant-propos':n===3?'Sommaire':(s3||'Suite du chapitre');
     const art=fq.length?`${fq[0][1]}. ${plain(fq[0][2])}`:'';
     const cc=J.ch[k];last.rows.push(`<button type="button" class="pr${n===st.cur?' on':''}" data-p="${n}"><b style="background:${cc?`linear-gradient(135deg,${cc.c1},${cc.c2})`:'#7a808b'}">${n}</b><span><span class="pt">${t}</span>${art?`<span class="pa">${art}</span>`:''}</span></button>`);
   }
   return gs.map(g=>{
     const c=J.ch[g.k];
-    return `<div class="pgg"><div class="pgh${c?'':' neu'}"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i${c.n&&isNaN(c.n)?' class="iw"':''}>${c.n||g.k}</i><span>${c.t}</span>`:'<span>Début du livre</span>'}</div>${g.rows.join('')}</div>`;
+    return `<div class="pgg"><div class="pgh${c?'':' neu'}"${c?` style="background:linear-gradient(90deg,${c.c1},${c.c2})"`:''}>${c?`<i${c.n&&isNaN(c.n)?' class="iw"':''}>${c.n||g.k}</i><span>${c.t}</span>`:`<span>${g.k==='end'?'Fin du livre':'Début du livre'}</span>`}</div>${g.rows.join('')}</div>`;
   }).join('');
 }
 function chkBody(){

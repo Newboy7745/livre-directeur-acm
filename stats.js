@@ -1,7 +1,7 @@
 /* Comptage anonyme et silencieux. Aucune donnée personnelle : un identifiant aléatoire qui change chaque jour.
    Jamais d'affichage, jamais d'erreur visible : tout échec est ignoré, les événements attendent la prochaine connexion. */
 (function(){
-  var PID='jpa-stats',KEY='AIzaSyABKh72PtJ06NnHWj5b-noWLcBJ42muGz4',VER='22',MAXQ=60;
+  var PID='jpa-stats',KEY='AIzaSyABKh72PtJ06NnHWj5b-noWLcBJ42muGz4',VER='23',MAXQ=60;
   var URL='https://firestore.googleapis.com/v1/projects/'+PID+'/databases/(default)/documents:commit?key='+KEY;
   var LSG=function(k){try{return localStorage.getItem(k)}catch(e){return null}},LSS=function(k,v){try{localStorage.setItem(k,v)}catch(e){}};
   var rnd=function(n){var a=new Uint8Array(n),s='';try{crypto.getRandomValues(a)}catch(e){for(var i=0;i<n;i++)a[i]=Math.random()*256}for(var j=0;j<n;j++)s+=(a[j]%36).toString(36);return s};
