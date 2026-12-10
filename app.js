@@ -6,7 +6,7 @@ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const BAR=54;
 
 /* ---------- texte ---------- */
-let FIX={},FIXKEY='',DC={p:0,i:0};
+let FIX={},FIXKEY='',DC={p:0,i:0,c:{}},GFIX={},DK=null;
 const esc=t=>String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
 const fmt0=s=>String(s)
   .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
@@ -16,9 +16,9 @@ const fmt0=s=>String(s)
   .replace(/~~(.+?)~~/g,'<span class="nrm">$1</span>')
   .replace(/\n/g,'<br>')
   .replace(/\{\?(.+?)\?\}/g,(m,t)=>{
-    const id=DC.p+'.'+(DC.i++),f=FIX[id],ok=f&&f.o===t;
-    const s=ok?f.s:'d',shown=ok&&s==='f'?esc(f.t):t;
-    return `<span class="dbt ${s}" data-d="${id}" data-s="${s}" data-o="${esc(t)}" role="button" tabindex="0">${shown}</span>`;
+    /* les passages douteux ne sont plus signalés dans l'appli : seules les corrections publiées par l'admin s'appliquent */
+    const k=(DC.c[t]=(DC.c[t]||0)+1)-1,g=GFIX[DC.p+'|'+t+'|'+k];
+    return g&&g.o===t&&g.s==='f'?esc(g.t):t;
   }).replace(/^/,'')+'';
 const fmt=s=>xref(fmt0(s));
 function xref(h){
@@ -54,7 +54,7 @@ const R={
   logos:(s,t)=>`<img class="logos span" src="${J.imgs[s]||s}" alt="${t||''}">`,
   big:x=>`<h2 class="h1big span">${fmt(x)}</h2>`,
   orgs:a=>`<div class="orgs">${a.map(([k,n,t,w])=>`<p><b><span class="of" title="${k.includes('–')?'Organisateur et formateur':k==='O'?'Organisateur':'Formateur'}">${k.split(' – ').join(' – ')}</span> ${fmt(n)}</b><br>📞 <a href="tel:${t.replace(/ /g,'')}">${t}</a> – <a href="https://${w}" target="_blank" rel="noopener">${w}</a></p>`).join('')}</div>`,
-  cred:a=>`<div class="cred span">${a.map(([k,v])=>`<p><b>${k}</b><br>${fmt(v)}</p>`).join('')}</div>`,
+  cred:a=>`<div class="cred span">${a.map(([k,v])=>`<p><b>${fmt(k)}</b><br>${fmt(v)}</p>`).join('')}</div>`,
   qr:(s,u,c)=>`<a class="qrb" href="${u}" target="_blank" rel="noopener"><img src="${J.imgs[s]||s}" alt="QR code"><span>${c||u}</span></a>`,
   po:x=>`<p class="po">${fmt(x)}</p>`,
   ul2:a=>`<ul class="u2">${li(a)}</ul>`,
@@ -142,7 +142,7 @@ function resolve(r,term){
 /* ---------- pages ---------- */
 function blank(){const d=document.createElement('div');d.className='pg blankpg';return d}
 function inner(n){
-  const p=J.pages[n];DC={p:n,i:0};
+  const p=J.pages[n];DC={p:n,i:0,c:{}};
   const ch=p.ch&&J.ch[p.ch];
   const bs=p.b.slice();let hero='';
   if(bs.length&&(bs[0][0]==='band'||bs[0][0]==='img')){hero=R[bs[0][0]](...bs[0].slice(1));bs.shift()}
@@ -497,7 +497,7 @@ $('#nt').addEventListener('click',e=>{
 /* ---------- passages à vérifier : confirmer ou corriger ---------- */
 const saveFix=()=>{try{localStorage.setItem(FIXKEY,JSON.stringify(FIX))}catch(e){}};
 function refreshDbt(){
-  if(!J)return;
+  return;
   const todo=enumDoubts().filter(d=>d.s==='d').length;
   const bd=$('#bChkN');bd.textContent=todo;bd.hidden=!todo;
   const here=$$('.slot .dbt.d',book).length;
@@ -571,7 +571,7 @@ $('#bNext').addEventListener('click',()=>flip(1));
 $('#bToc').addEventListener('click',()=>openOv('toc'));
 $('#bIdx').addEventListener('click',()=>openOv('idx'));
 $('#bPg').addEventListener('click',()=>openOv('pg'));
-$('#bChk').addEventListener('click',()=>openOv('chk'));
+
 $('#bHome').addEventListener('click',goHome);
 $('#backGo').addEventListener('click',()=>histGo(-1));
 $('#fwdGo').addEventListener('click',()=>histGo(1));
@@ -591,9 +591,22 @@ const normPw=s=>s.normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim();
 const b64=u8=>{let s='';u8.forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const ub=t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function openWith(F,k){
-  const dk=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(F.w[0])},k,ub(F.w[1]));
+  const dk=await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(F.w[0])},k,ub(F.w[1]));DK=dk;
   const key=await crypto.subtle.importKey('raw',dk,'AES-GCM',false,['decrypt']);
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(F.iv)},key,ub(F.ct))));
+}
+const GF_URL='https://firestore.googleapis.com/v1/projects/jpa-stats/databases/(default)/documents/fix/';
+async function gfDec(b){const key=await crypto.subtle.importKey('raw',DK,'AES-GCM',false,['decrypt']);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(b.iv)},key,ub(b.ct))))}
+async function loadGFix(y){
+  const ck='jpa_gfix:'+y;let had=false;GFIX={};
+  try{const c=JSON.parse(LS.get(ck)||'null');if(c){GFIX=await gfDec(c);had=true}}catch(e){}
+  const net=async()=>{try{
+    const r=await fetch(GF_URL+y+'?key=AIzaSyABKh72PtJ06NnHWj5b-noWLcBJ42muGz4',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!r.ok)return false;const f=(await r.json()).fields;if(!f||!f.ct||!f.iv)return false;
+    const b={iv:f.iv.stringValue,ct:f.ct.stringValue},g=await gfDec(b),ch=JSON.stringify(g)!==JSON.stringify(GFIX);
+    GFIX=g;LS.set(ck,JSON.stringify(b));return ch}catch(e){return false}};
+  if(had)net().then(ch=>{if(ch&&J&&J.year==y)try{render(true,true)}catch(e){}});
+  else await Promise.race([net(),new Promise(r=>setTimeout(r,2500))]);
 }
 async function decLink(F,lk){
   const k=await crypto.subtle.importKey('raw',ub(lk),'AES-GCM',false,['decrypt']);
@@ -639,6 +652,7 @@ async function openYear(y){
     }
     busyEl.textContent='';
     try{JPAS.ev('open')}catch(e){}
+    try{await loadGFix(y.y)}catch(e){}
     startBook(data,y);
   }catch(e){busyEl.textContent='Impossible d’ouvrir ce livre : vérifiez la connexion (première ouverture) puis réessayez.'}
 }
