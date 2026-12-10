@@ -48,7 +48,7 @@ const R={
   sig:(a,b)=>`<p class="sig"><b>${a}</b><br>${b}</p>`,
   band:x=>`<header class="band"><h1>${x}</h1><span>Jeunesse<br>au Plein Air</span></header>`,
   poster:(k,x)=>`<div class="poster"><small>${k}</small><br>${x}</div>`,
-  img:(s,a)=>`<img class="hero" src="${J.imgs[s]||s}" alt="${a||''}">`,
+  img:(s,a,o)=>`<img class="hero${o&&o.cls?' '+o.cls:''}" src="${J.imgs[s]||s}" alt="${a||''}">`,
   toc:()=>tocHtml(),
   idxp:()=>idxPage(),
   logos:(s,t)=>`<img class="logos span" src="${J.imgs[s]||s}" alt="${t||''}">`,
