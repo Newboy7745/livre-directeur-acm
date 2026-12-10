@@ -202,6 +202,7 @@ function render(quiet,keep){
   if(keep)$$('.slot .pg',book).forEach(e=>{const v=pos[e.dataset.n];if(v){const sc=$('.sc',e);if(sc)sc.scrollTop=v}});
   updateUI();
   try{sessionStorage.setItem('jpa_sess',JSON.stringify({y:J.year,p:st.cur}))}catch(e){}
+  try{JPAS.page(st.cur)}catch(e){}
 }
 function updateUI(){
   let t;
@@ -631,16 +632,18 @@ async function openYear(y){
         if(!pw){pw=await askPw(msg);if(!pw){busyEl.textContent='';return}}
         busyEl.textContent='Déverrouillage…';
         if(data)break;
-        try{data=await decrypt(F,pw);LS.set('jpa_pw',pw);break}
-        catch(e){pw=null;LS.del('jpa_pw');msg='Code incorrect, réessayez.'}
+        try{data=await decrypt(F,pw);LS.set('jpa_pw',pw);try{JPAS.ev('unlock_ok')}catch(_){}break}
+        catch(e){try{JPAS.ev('unlock_fail')}catch(_){}pw=null;LS.del('jpa_pw');msg='Code incorrect, réessayez.'}
       }
       data.year=y.y;cache[y.y]=data;
     }
     busyEl.textContent='';
+    try{JPAS.ev('open')}catch(e){}
     startBook(data,y);
   }catch(e){busyEl.textContent='Impossible d’ouvrir ce livre : vérifiez la connexion (première ouverture) puis réessayez.'}
 }
 async function showLib(){
+  try{JPAS.ev('home')}catch(e){}
   let cfg={collections:[]};
   try{cfg=await (await fetch('years.json',{cache:'no-cache'})).json()}catch(e){}
   $('#libc').innerHTML=cfg.collections.map(c=>`<section class="col2"><h2>${c.title}</h2><p>${c.sub||''}</p><div class="yc">${c.years.map(y=>{
@@ -653,6 +656,7 @@ async function showLib(){
 const SHARE_URL='https://tinyurl.com/jpa-acm-62zs7';
 const SHARE_TXT='Télécharger le livret Spécial Directeur et Directrice ACM qui est la revue juridique de référence publiée par Jeunesse au Plein Air (JPA) à destination des responsables, adjoints et équipes d’Accueils Collectifs de Mineurs (ACM). Elle rassemble plus de 200 questions-réponses validées par des experts juridiques et de terrain.';
 $('#share').addEventListener('click',async()=>{
+  try{JPAS.ev('share')}catch(e){}
   const data={title:'Spécial Directeur et Directrice ACM',text:SHARE_TXT,url:SHARE_URL};
   if(navigator.share){try{await navigator.share(data)}catch(e){}return}
   const t=SHARE_TXT+'\n'+SHARE_URL;
