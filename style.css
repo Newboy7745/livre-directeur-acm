@@ -412,3 +412,4 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .orgs .of,.ofl{color:var(--red);font-family:var(--cond);font-weight:700;font-style:normal}
 .ofl{font-size:1.05em}
 .hero.logo119{width:auto;max-width:min(190px,60%);display:block;margin:.7em auto;height:auto;border-radius:0}
+.cred .nrm{font-size:1em}
