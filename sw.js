@@ -1,5 +1,5 @@
-const V='livre-acm-v26';
-const SHELL=['./','index.html','style.css?v=26','app.js?v=26','stats.js?v=26','manifest.webmanifest','years.json','icons/icon-192.png','icons/icon-512.png','icons/logo.png','icons/cover-thumb.jpg'];
+const V='livre-acm-v27';
+const SHELL=['./','index.html','style.css?v=27','app.js?v=27','stats.js?v=27','manifest.webmanifest','years.json','years/2026.txt','icons/icon-192.png','icons/icon-512.png','icons/logo.png','icons/cover-thumb.jpg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // réseau d'abord (toujours la dernière version), cache si hors connexion
