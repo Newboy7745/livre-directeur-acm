@@ -692,9 +692,10 @@ $('#share').addEventListener('click',async()=>{
 /* installation de l'application */
 let dip=null;
 const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-function updInst(){$('#inst').hidden=!!isStandalone()}
+function updInst(){const s=!!isStandalone();$('#inst').hidden=s;$('#acts').classList.toggle('solo',s)}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;updInst()});
-addEventListener('appinstalled',()=>{dip=null;$('#inst').hidden=true});
+addEventListener('appinstalled',()=>{dip=null;$('#inst').hidden=true;$('#acts').classList.add('solo')});
+updInst();
 $('#inst').addEventListener('click',async()=>{
   if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;return}
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
@@ -722,4 +723,15 @@ showLib().then(()=>{
     if(ss&&(LS.get('jpa_pw')||LS.get('jpa_lk'))){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
 });
 if('serviceWorker' in navigator){let rl=!!0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
+})();
+
+/* barre latérale de l'accueil : indique qu'on peut descendre (tous appareils) */
+(()=>{const L=document.getElementById('lib'),T=document.getElementById('lsb'),I=T&&T.firstElementChild;if(!L||!T)return;
+  const upd=()=>{const ov=L.scrollHeight-L.clientHeight;if(L.hidden||ov<6){T.hidden=true;return}T.hidden=false;
+    const th=T.clientHeight,h=Math.max(36,th*L.clientHeight/L.scrollHeight);I.style.height=h+'px';I.style.top=(th-h)*(L.scrollTop/ov)+'px'};
+  L.addEventListener('scroll',upd,{passive:true});addEventListener('resize',upd);
+  new MutationObserver(upd).observe(L,{attributes:true,attributeFilter:['hidden']});const lc=document.getElementById('libc');lc&&new MutationObserver(upd).observe(lc,{childList:true});
+  setInterval(upd,1500);upd();
+  const mv=e=>{const r=T.getBoundingClientRect(),h=I.offsetHeight,f=Math.min(1,Math.max(0,(e.clientY-r.top-h/2)/(r.height-h)));L.scrollTop=f*(L.scrollHeight-L.clientHeight)};
+  T.addEventListener('pointerdown',e=>{T.setPointerCapture(e.pointerId);mv(e);const m=ev=>mv(ev),u=()=>{T.removeEventListener('pointermove',m);T.removeEventListener('pointerup',u)};T.addEventListener('pointermove',m);T.addEventListener('pointerup',u)});
 })();

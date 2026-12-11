@@ -413,3 +413,13 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .ofl{font-size:1.05em}
 .hero.logo119{width:auto;max-width:min(190px,60%);display:block;margin:.7em auto;height:auto;border-radius:0}
 .cred .nrm{font-size:1em}
+
+#acts{display:flex;gap:.55rem;margin:0 0 1.3rem}
+#acts #share,#acts #inst{flex:1 1 0;min-width:0;margin:0;padding:.7em .5em;gap:.4rem;font-size:1rem;line-height:1.1;border-radius:1rem;text-align:center;width:auto;box-shadow:0 4px 12px rgba(31,127,208,.2)}
+#acts #share svg,#acts #inst svg{width:20px;height:20px;flex:none}
+#acts.solo{display:block}
+#acts.solo #share{display:flex;flex:none;width:auto;margin:0 auto;padding:.6em 1.4em;border-radius:999px;font-size:1.05rem}
+#lib{scrollbar-width:none}#lib::-webkit-scrollbar{display:none}
+#lsb{position:fixed;right:3px;top:calc(env(safe-area-inset-top) + 14px);bottom:14px;width:9px;border-radius:9px;background:rgba(31,127,208,.18);z-index:70;touch-action:none}
+#lsb[hidden]{display:none}
+#lsb i{position:absolute;left:0;right:0;top:0;height:40px;border-radius:9px;background:#1f7fd0;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
