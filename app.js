@@ -558,12 +558,24 @@ function goDoubt(id){
     const sc=el.closest('.sc');sc.scrollTop=Math.max(0,el.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop-sc.clientHeight*.3);
     el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)},120);
 }
-function copyFixes(){
+async function copyFixes(){
   const all=enumDoubts().filter(d=>d.s!=='d');
   const txt=`Corrections JPA ${J.year}\n`+all.map(d=>{const f=FIX[d.id];return `p.${d.p} : « ${d.o} » → ${d.s==='f'&&f?'« '+f.t+' »':'exact'}`}).join('\n');
-  const done=()=>toast('Corrections copiées');
-  if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(txt).then(done,()=>toast('Copie impossible'));
-  else{const t=document.createElement('textarea');t.value=txt;document.body.append(t);t.select();try{document.execCommand('copy');done()}catch(e){toast('Copie impossible')}t.remove()}
+  const btn=$('#cpy'),box=btn&&btn.parentNode;
+  let m=$('#cpm');if(!m&&box){m=document.createElement('p');m.id='cpm';m.style.cssText='margin:.6em 0 0;font:700 15px var(--cond);color:#1b6b34';box.append(m)}
+  const say=(t,bad)=>{if(m){m.textContent=t;m.style.color=bad?'#b3261e':'#1b6b34'}};
+  let ok=false;
+  try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(txt);ok=true}}catch(e){}
+  if(!ok){
+    const t=document.createElement('textarea');t.value=txt;t.setAttribute('readonly','');
+    t.style.cssText='position:fixed;left:0;top:0;width:2em;height:2em;opacity:.01;font-size:16px;z-index:99999';
+    (box||document.body).append(t);t.focus();t.select();try{t.setSelectionRange(0,txt.length)}catch(e){}
+    try{ok=document.execCommand('copy')}catch(e){}t.remove();
+  }
+  if(ok){say('✔ Corrections copiées ('+all.length+' lignes). Collez-les maintenant dans le chat.');return}
+  let ta=$('#cpt');if(!ta&&box){ta=document.createElement('textarea');ta.id='cpt';ta.readOnly=true;ta.rows=8;ta.style.cssText='width:100%;margin-top:.6em;font:15px var(--cond);padding:.5em;border:1px solid #bbb;border-radius:8px';box.append(ta)}
+  if(ta){ta.value=txt;ta.focus();ta.select();try{ta.setSelectionRange(0,txt.length)}catch(e){}}
+  say('Copie automatique bloquée : le texte est sélectionné ci-dessous, appuyez longuement puis « Copier ».',true);
 }
 
 /* ---------- commandes ---------- */
