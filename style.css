@@ -428,3 +428,6 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 .cover .sc{overflow:hidden;background:#143c8c;justify-content:center}
 .cover .hero{object-fit:contain;object-position:center}
 .cover .main,.cover .folio{display:none}
+
+button:focus-visible,[tabindex="0"]:focus-visible,a:focus-visible{outline:3px solid #ffd21f!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(20,33,61,.85)!important;border-radius:.4em}
+.hero,.cover img,.slot img{-webkit-user-drag:none;user-select:none}
