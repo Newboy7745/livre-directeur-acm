@@ -641,7 +641,7 @@ function updPill(){
   const host=!ov.hidden&&$('header',ovp)?$('header',ovp):$('#bar');
   if(p.parentNode!==host){if(host.id==='bar')host.append(p);else host.insertBefore(p,$('.x',host));p.dataset.m=''}
   const t=!ov.hidden?(LZ?['Lettres','#a8327d']:['Liste','#6a3fb5']):RM===1?['Choisir','#d9780f']:['Lecture','#1f7fd0'];
-  if(p.dataset.m!==t[0]){p.dataset.m=t[0];p.innerHTML='Mode '+t[0]+' <small style="opacity:.7;font-weight:400">v'+(window.JPAV||'')+'</small>';p.style.background=t[1]}
+  if(p.dataset.m!==t[0]){p.dataset.m=t[0];p.textContent='Mode '+t[0];p.style.background=t[1]}
 }
 function setMode(m){RM=m;if(m===0)clearSel();updPill()}
 /* éléments choisissables */
