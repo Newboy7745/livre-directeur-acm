@@ -434,3 +434,7 @@ button:focus-visible,[tabindex="0"]:focus-visible,a:focus-visible{outline:3px so
 #rmode{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;color:#fff;font:700 15px var(--cond);padding:.4em 1em;border-radius:999px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:94vw;text-align:center;line-height:1.25}
 #bar #rmode{position:absolute;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);z-index:1;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:.35em .9em;box-shadow:none;pointer-events:none}
 @media (max-width:900px){#bar #rmode{display:none}}
+.psel{outline:4px solid #ffd21f!important;outline-offset:2px!important;box-shadow:0 0 0 8px rgba(20,33,61,.85)!important;border-radius:.4em;position:relative;z-index:5}
+.ie:has(.psel){background:rgba(255,210,31,.25);border-radius:.4em}
+#bar #rmode{font-size:15px;padding:.35em 1.1em}
+#ovp header #rmode{position:static;transform:none;margin:0 .7em 0 auto;color:#fff;font:700 14px var(--cond);padding:.3em .9em;border-radius:999px;white-space:nowrap;pointer-events:none}

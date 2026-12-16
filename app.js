@@ -243,15 +243,17 @@ function tween(to,ms,cb){
   const step=t=>{const k=Math.min(1,(t-t0)/dur),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;setAng(from+(to-from)*e);if(k<1)requestAnimationFrame(step);else cb()};
   requestAnimationFrame(step);
 }
+let afterFlip=null;
 function finish(commit){
   const d=fl.dir;fl.leaf.remove();fl=null;busy=false;
   if(commit){st.cur=newCur(d)}else popHist()
   clearHL();render(true);
+  const cb=afterFlip;afterFlip=null;if(cb&&commit)cb(d);
 }
-function flip(dir){
-  if(!J||busy||!canMove(dir))return;
+function flip(dir,ms){
+  if(!J||busy||!canMove(dir))return false;
   pushHist();busy=true;clearHL();prep(dir);
-  tween(fl.to,650,()=>finish(true));
+  tween(fl.to,ms||650,()=>finish(true));return true;
 }
 
 /* glisser avec le doigt ou la souris */
@@ -378,7 +380,7 @@ function clearHL(){
 const ov=$('#ov'),ovp=$('#ovp');
 let chips=[];
 const head=t=>`<header><b>${t}</b><button type="button" class="x" aria-label="Fermer">✕</button></header>`;
-function closeOv(){ov.hidden=true;ovp.innerHTML='';if(typeof updPill==='function')updPill()}
+function closeOv(){ov.hidden=true;ovp.innerHTML='';if(typeof SEL!=='undefined'&&SEL&&!SEL.isConnected)SEL=null;if(typeof updPill==='function')updPill()}
 function chipHtml(r,term){
   const t=resolve(r,term);let lab;
   const tp=r.p||J.T2P[r.n];
@@ -448,7 +450,7 @@ function openOv(kind){
   ov.hidden=false;
   if(kind==='pg'){const on=$('.pr.on',ovp);if(on)on.scrollIntoView({block:'center'})}
   enhance();
-  const first=kind==='pg'?$('.pr.on',ovp):null;if(PTR())(first||visFoc(ovp).find(x=>!x.matches('.x,#iq'))||$('.x',ovp)).focus({preventScroll:!!first});
+  if(PTR()&&typeof ptrOvOpen==='function')ptrOvOpen(kind);
 }
 function filt(q){
   q=nrm(q.trim());let last=null,any=false;
@@ -608,77 +610,127 @@ let enhT=0;
 function enhance(){enhT=0;if(!PTR())return;$$(CLK).forEach(el=>{if(!el.matches('button,a[href],input,textarea,select')&&!el.hasAttribute('tabindex')){el.tabIndex=0;if(!el.getAttribute('role'))el.setAttribute('role','button')}})}
 new MutationObserver(()=>{if(!enhT)enhT=requestAnimationFrame(enhance)}).observe(document.body,{childList:true,subtree:true});
 enhance();
-const scrollPages=dy=>{const l=$$('.slot .sc',book);l.forEach(s=>s.scrollBy({top:dy,behavior:'smooth'}))};
-/* pointeur de présentation : 3 modes changés d'une seule touche (Fn = Tab) */
-let RM=0,rmUsed=false,tabAt=0,tabPrev=0;
-const RMN=[['Pages','‹ › tournent les pages','#1f7fd0'],['Défiler','‹ monte · › descend','#2f8f4e'],['Choisir','‹ › déplacent le cadre · 2×Fn ouvre','#d9780f']];
+/* ===== Pilotage au pointeur de présentation (uniquement sur l'appareil activé) =====
+   Deux modes, changés par Fn (= Tab) :
+   LECTURE : › avance (descend dans la page, puis page suivante) · ‹ recule (remonte, puis page précédente)
+   CHOISIR : › ‹ déplacent le cadre jaune · Fn double-clic (= Entrée) ouvre
+   Dans Sommaire / Index / Pages (LISTE) : › ‹ ligne par ligne · Fn = section suivante · Fn double-clic ouvre · appui long = fermer */
+let RM=0,SEL=null,tabAt=0,tabPrev=0,KQ=[];
+const NEXT=['PageDown','ArrowRight','ArrowDown','MediaTrackNext'],PREV=['PageUp','ArrowLeft','ArrowUp','MediaTrackPrevious'];
+function setSel(el){
+  if(SEL&&SEL!==el)SEL.classList.remove('psel');
+  SEL=el||null;if(!SEL)return;
+  SEL.classList.add('psel');try{SEL.focus({preventScroll:true})}catch(_){}
+  try{SEL.scrollIntoView({block:'nearest',inline:'nearest'})}catch(_){}
+}
+function clearSel(){if(SEL)SEL.classList.remove('psel');SEL=null;$$('.psel').forEach(x=>x.classList.remove('psel'));if(document.activeElement&&document.activeElement!==document.body)try{document.activeElement.blur()}catch(_){}}
 function updPill(){
   const on=PTR()&&document.body.classList.contains('inbook');
   let p=document.getElementById('rmode');
   if(!on){if(p)p.remove();return}
-  if(!p){p=document.createElement('div');p.id='rmode';$('#bar').append(p)}
-  const t=!ov.hidden?['Liste','#6a3fb5','‹ › ligne · Fn section · 2×Fn ouvre']:[RMN[RM][0],RMN[RM][2],RMN[RM][1]];
-  const s='Mode '+t[0]+' — '+t[2];
-  if(p.textContent!==s){p.textContent=s;p.style.background=t[1]}
+  if(!p){p=document.createElement('div');p.id='rmode'}
+  const host=!ov.hidden&&$('header',ovp)?$('header',ovp):$('#bar');
+  if(p.parentNode!==host){if(host.id==='bar')host.append(p);else host.insertBefore(p,$('.x',host));p.dataset.m=''}
+  const t=!ov.hidden?['Liste','#6a3fb5']:RM===1?['Choisir','#d9780f']:['Lecture','#1f7fd0'];
+  if(p.dataset.m!==t[0]){p.dataset.m=t[0];p.textContent='Mode '+t[0];p.style.background=t[1]}
 }
-const PREV=['ArrowLeft','ArrowUp','PageUp','MediaTrackPrevious'],NEXT=['ArrowRight','ArrowDown','PageDown','MediaTrackNext'];
-function moveSel(root,list,d){
+function setMode(m){RM=m;if(m===0)clearSel();updPill()}
+/* éléments choisissables */
+const okItem=x=>!x.matches('.x,#iq,.lt,.off,.chip:not([data-i])')&&!x.disabled;
+function bookItems(){return [...visFoc($('#bar')),...visFoc(book)].filter(okItem)}
+function listItems(){return visFoc(ovp).filter(okItem)}
+function moveIn(list,d){
   if(!list.length)return;
-  let i=list.indexOf(document.activeElement);
-  i=i<0?(d>0?0:list.length-1):(i+d+list.length)%list.length;
-  list[i].focus();try{list[i].scrollIntoView({block:'nearest'})}catch(_){}
+  let i=SEL?list.indexOf(SEL):-1;
+  i=i<0?(d>0?0:list.length-1):Math.min(list.length-1,Math.max(0,i+d));
+  setSel(list[i]);
+}
+function ptrOvOpen(kind){
+  enhance();
+  const first=(kind==='pg'&&$('.pr.on',ovp))||listItems()[0];
+  if(first)setSel(first);updPill();
 }
 function jumpSection(d){
-  const items=visFoc(ovp).filter(x=>!x.matches('.x,#iq,.lt'));if(!items.length)return;
-  const heads=$$('.il,.tg,.pgh',ovp);
+  const items=listItems();if(!items.length)return;
+  const heads=$$('.il,.tg,.pgh',ovp);if(!heads.length){moveIn(items,d*8);return}
   const secOf=el=>{let s=-1;heads.forEach((h,k)=>{if(h.compareDocumentPosition(el)&Node.DOCUMENT_POSITION_FOLLOWING)s=k});return s};
-  const cur=items.indexOf(document.activeElement),cs=cur<0?-1:secOf(items[cur]);
-  let target;
-  if(d>0)target=items.find(x=>secOf(x)>cs);else{const prev=items.filter(x=>secOf(x)<cs);target=prev.length?items.find(x=>secOf(x)===secOf(prev[prev.length-1])):items[0]}
-  (target||items[0]).focus();try{target&&target.scrollIntoView({block:'start'})}catch(_){}
+  const cs=SEL&&items.includes(SEL)?secOf(SEL):-1;
+  let t=d>0?items.find(x=>secOf(x)>cs):null;
+  if(d<0){const prev=items.filter(x=>secOf(x)<cs);t=prev.length?items.find(x=>secOf(x)===secOf(prev[prev.length-1])):items[0]}
+  if(!t)t=items[0];
+  setSel(t);const h=heads[secOf(t)];if(h)try{h.scrollIntoView({block:'start'})}catch(_){}
 }
-addEventListener('keydown',e=>{
-  /* activation / désactivation du pilotage au pointeur sur CET appareil : Ctrl+Alt+Maj+P */
-  if(e.ctrlKey&&e.altKey&&e.shiftKey&&(e.key==='P'||e.key==='p')){e.preventDefault();const on=LS.get('jpa_ptr')==='1';on?LS.del('jpa_ptr'):LS.set('jpa_ptr','1');RM=0;updPill();enhance();try{toast(on?'Pilotage au pointeur désactivé sur cet appareil':'Pilotage au pointeur activé sur cet appareil')}catch(_){}return}
-  if(!PTR()){
-    /* appareil sans pointeur : clavier classique uniquement */
-    if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
-    if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
-    if(e.key==='ArrowRight')flip(1);
-    if(e.key==='ArrowLeft')flip(-1);
-    return}
-  if(e.key==='F5'){e.preventDefault();return}
-  if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else if(!ov.hidden){closeOv();if(ovOpener&&ovOpener.focus)ovOpener.focus();updPill()}return}
-  const inp=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA';
-  if(!J||!document.body.classList.contains('inbook'))return;
-  if(inp&&!(e.target.id==='iq'&&(e.key==='ArrowDown'||e.key==='PageDown')))return;
-  const isP=PREV.includes(e.key),isN=NEXT.includes(e.key);
-  if(isP||isN||e.key==='Tab'||e.key==='Enter'){if(!rmUsed){rmUsed=true;updPill()}}
-  /* Entrée / Espace sur un élément cliquable non natif */
-  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[role=button][tabindex]')&&!e.target.matches('button,a[href]')){
-    e.preventDefault();
-    if(e.key==='Enter'&&performance.now()-tabAt<650){RM=tabPrev;updPill()}   /* double-clic Fn = Tab puis Entrée : on annule le changement de mode */
-    e.target.click();return}
-  if(e.key==='Enter'&&performance.now()-tabAt<650){RM=tabPrev;updPill()}
-  /* ----- fenêtre ouverte : sommaire, index, pages ----- */
+/* défilement calculé (pas de valeur périmée pendant l'animation) */
+function scTarget(s){return s._t!=null?s._t:s.scrollTop}
+function scAnim(s,to){
+  const max=s.scrollHeight-s.clientHeight;to=Math.max(0,Math.min(max,to));s._t=to;
+  const from=s.scrollTop,t0=performance.now(),dur=260;cancelAnimationFrame(s._r);
+  const st=t=>{const k=Math.min(1,(t-t0)/dur);s.scrollTop=from+(to-from)*(1-Math.pow(1-k,3));if(k<1)s._r=requestAnimationFrame(st);else s._t=null};
+  s._r=requestAnimationFrame(st);
+}
+const visSc=()=>$$('.slot .sc',book).filter(s=>s.offsetParent!==null&&s.clientHeight>0).sort((x,y)=>x.getBoundingClientRect().left-y.getBoundingClientRect().left);
+/* Lecture : avancer / reculer (descend d'abord, puis tourne la page) */
+function advance(d){
+  if(!J)return;
+  if(busy){if(KQ.length<3)KQ.push(d);return}
+  let ss=visSc();const hi=ss.findIndex(s=>s.querySelector('.hl'));
+  if(hi>=0)ss=d>0?ss.slice(hi):ss.slice(0,hi+1);       /* après une question / un tableau ouvert : on continue depuis là */
+  const order=d>0?ss:ss.slice().reverse();
+  for(const s of order){
+    const max=s.scrollHeight-s.clientHeight,cur=scTarget(s);
+    if(d>0&&cur<max-4){scAnim(s,cur+Math.round(s.clientHeight*.75));return}
+    if(d<0&&cur>4){scAnim(s,cur-Math.round(s.clientHeight*.75));return}
+  }
+  if(!canMove(d))return;
+  afterFlip=dir=>{
+    if(dir<0)requestAnimationFrame(()=>visSc().forEach(s=>{s._t=null;s.scrollTop=s.scrollHeight}));
+    if(KQ.length){const n=KQ.shift();setTimeout(()=>advance(n),20)}
+  };
+  if(!flip(d,480))afterFlip=null;
+}
+function ptrKey(e){
+  const k=e.key,isN=NEXT.includes(k),isP=PREV.includes(k),inB=document.body.classList.contains('inbook');
+  if(k!=='Tab'&&k!=='Enter'&&k!=='Shift')tabAt=0;   /* Tab + Entrée seulement s'ils se suivent directement */
+  if(k==='F5'||k==='b'||k==='B'||k==='.'){e.preventDefault();return}           /* diaporama / écran noir du pointeur : ignorés */
+  if(e.altKey||e.ctrlKey||e.metaKey)return;                                     /* Fn appui long = Alt+Tab : jamais un changement de mode */
+  if(!J||!inB)return;
+  if(e.target.id==='iq'&&!(isN||isP||k==='Tab'||k==='Enter'||k==='Escape'))return;
+  if(!ed.hidden){if(k==='Escape')ed.hidden=true;return}
+  /* --- Liste ouverte --- */
   if(!ov.hidden){
-    if(e.key==='Tab'){e.preventDefault();jumpSection(e.shiftKey?-1:1);tabAt=0;return}
-    if(isP||isN){e.preventDefault();if(e.repeat&&false)return;moveSel(ovp,visFoc(ovp).filter(x=>!x.matches('.x')),isN?1:-1);return}
+    if(k==='Escape'){e.preventDefault();clearSel();closeOv();updPill();return}
+    if(k==='Tab'){e.preventDefault();if(!e.repeat)jumpSection(e.shiftKey?-1:1);return}
+    if(isN||isP){e.preventDefault();moveIn(listItems(),isN?1:-1);return}
+    if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;const s=SEL&&SEL.isConnected?SEL:null;if(s){clearSel();RM=0;s.click();updPill()}return}
     return;
   }
-  if(!ed.hidden)return;
-  /* ----- livre ----- */
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();if(e.repeat)return;tabPrev=RM;tabAt=performance.now();RM=(RM+1)%3;updPill();return}
-  if(e.key==='Tab'&&e.shiftKey){e.preventDefault();moveSel(book,[...visFoc(book),...visFoc($('#bar'))],-1);return}
-  if(!(isP||isN))return;
+  /* --- Livre --- */
+  if(k==='Tab'){e.preventDefault();if(e.repeat)return;tabPrev=RM;tabAt=performance.now();setMode(RM===0?1:0);return}
+  if(k==='Enter'||k===' '){
+    e.preventDefault();if(e.repeat)return;
+    if(performance.now()-tabAt<500&&RM!==tabPrev){RM=tabPrev}               /* double-clic Fn envoyé comme Tab + Entrée */
+    if(RM===1&&SEL&&SEL.isConnected){const s=SEL;s.click();setTimeout(()=>{if(ov.hidden&&!s.isConnected)setMode(0);updPill()},60)}
+    updPill();return}
+  if(k==='Escape'){e.preventDefault();setMode(0);return}
+  if(!(isN||isP))return;
   e.preventDefault();
-  const dir=isN?1:-1,vert=e.key==='ArrowUp'||e.key==='ArrowDown';
-  if(RM===0&&!vert){if(!e.repeat)flip(dir);return}
-  if(RM===2){moveSel(book,[...visFoc(book),...visFoc($('#bar'))],dir);return}
-  const h=($('.slot .sc',book)||{clientHeight:600}).clientHeight;scrollPages(dir*Math.round(h*.4));
+  if(RM===1){moveIn(bookItems(),isN?1:-1);return}
+  if(e.repeat&&(k==='PageDown'||k==='PageUp'))return;
+  advance(isN?1:-1);
+}
+setInterval(updPill,500);
+addEventListener('keydown',e=>{
+  /* activer / désactiver le pilotage au pointeur sur CET appareil : Ctrl + Alt + Maj + P */
+  if(e.ctrlKey&&e.altKey&&e.shiftKey&&e.code==='KeyP'){e.preventDefault();const on=LS.get('jpa_ptr')==='1';on?LS.del('jpa_ptr'):LS.set('jpa_ptr','1');RM=0;clearSel();enhance();updPill();toast(on?'Pilotage au pointeur désactivé sur cet appareil':(PTR()?'Pilotage au pointeur activé sur cet appareil':'Pointeur non disponible sur cet appareil'));return}
+  if(PTR()){ptrKey(e);return}
+  /* tous les autres appareils : clavier classique */
+  if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
+  if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
+  if(e.key==='ArrowRight')flip(1);
+  if(e.key==='ArrowLeft')flip(-1);
 });
-const _openOv=openOv;openOv=function(k){_openOv(k);updPill()};
-setInterval(updPill,400);
+/* un clic de souris ou un toucher annule le cadre du pointeur */
+addEventListener('pointerdown',e=>{if(SEL&&e.pointerType!=='')clearSel()},true);
 let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;
   if(innerWidth===lw&&Math.abs(innerHeight-lh)<160){lh=innerHeight;const bw=book.style.height;layout();return}
   lw=innerWidth;lh=innerHeight;layout();render(true,true)},150)});
