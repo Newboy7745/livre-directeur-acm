@@ -615,7 +615,15 @@ enhance();
    LECTURE : › avance (descend dans la page, puis page suivante) · ‹ recule (remonte, puis page précédente)
    CHOISIR : › ‹ déplacent le cadre jaune · Fn double-clic (= Entrée) ouvre
    Dans Sommaire / Index / Pages (LISTE) : › ‹ ligne par ligne · Fn = section suivante · Fn double-clic ouvre · appui long = fermer */
-let RM=0,SEL=null,tabAt=0,tabPrev=0,KQ=[];
+let RM=0,SEL=null,tabAt=0,tabPrev=0,KQ=[],LZ=false,LA=null,LASTLONG=1;
+const letterItems=()=>$$('.lts .lt',ovp).filter(x=>x.offsetParent!==null);
+function toggleLetters(){
+  const ls=letterItems();if(!ls.length)return;
+  if(LZ){LZ=false;const it=listItems().find(x=>{const r=x.getBoundingClientRect(),b=$('.ovb',ovp)?$('.ovb',ovp).getBoundingClientRect():{top:0};return r.top>=b.top});if(it)setSel(it);updPill();return}
+  LZ=true;
+  const heads=$$('.il',ovp);let cur=null;if(SEL)heads.forEach(h=>{if(h.compareDocumentPosition(SEL)&Node.DOCUMENT_POSITION_FOLLOWING)cur=h});
+  const L=cur?cur.id.slice(3):null;setSel((L&&ls.find(x=>x.dataset.l===L))||ls[0]);updPill();
+}
 const NEXT=['PageDown','ArrowRight','ArrowDown','MediaTrackNext'],PREV=['PageUp','ArrowLeft','ArrowUp','MediaTrackPrevious'];
 function setSel(el){
   if(SEL&&SEL!==el)SEL.classList.remove('psel');
@@ -631,7 +639,7 @@ function updPill(){
   if(!p){p=document.createElement('div');p.id='rmode'}
   const host=!ov.hidden&&$('header',ovp)?$('header',ovp):$('#bar');
   if(p.parentNode!==host){if(host.id==='bar')host.append(p);else host.insertBefore(p,$('.x',host));p.dataset.m=''}
-  const t=!ov.hidden?['Liste','#6a3fb5']:RM===1?['Choisir','#d9780f']:['Lecture','#1f7fd0'];
+  const t=!ov.hidden?(LZ?['Lettres','#a8327d']:['Liste','#6a3fb5']):RM===1?['Choisir','#d9780f']:['Lecture','#1f7fd0'];
   if(p.dataset.m!==t[0]){p.dataset.m=t[0];p.textContent='Mode '+t[0];p.style.background=t[1]}
 }
 function setMode(m){RM=m;if(m===0)clearSel();updPill()}
@@ -646,7 +654,7 @@ function moveIn(list,d){
   setSel(list[i]);
 }
 function ptrOvOpen(kind){
-  enhance();
+  enhance();LZ=false;LA=null;
   const first=(kind==='pg'&&$('.pr.on',ovp))||listItems()[0];
   if(first)setSel(first);updPill();
 }
@@ -691,17 +699,35 @@ function advance(d){
 function ptrKey(e){
   const k=e.key,isN=NEXT.includes(k),isP=PREV.includes(k),inB=document.body.classList.contains('inbook');
   if(k!=='Tab'&&k!=='Enter'&&k!=='Shift')tabAt=0;   /* Tab + Entrée seulement s'ils se suivent directement */
-  if(k==='F5'||k==='b'||k==='B'||k==='.'){e.preventDefault();return}           /* diaporama / écran noir du pointeur : ignorés */
-  if(e.altKey||e.ctrlKey||e.metaKey)return;                                     /* Fn appui long = Alt+Tab : jamais un changement de mode */
+  const LONGP=k==='F5',LONGN=k==='b'||k==='B'||k==='.';
+  /* Fn appui long (Alt+Tab) : ferme la liste ouverte, sinon ne fait rien */
+  if(e.altKey&&(k==='Tab'||k==='Alt')){if(!ov.hidden){e.preventDefault();LZ=false;clearSel();closeOv();updPill()}return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  /* appuis longs ‹ (F5 / Échap) et › (b / . / Échap) : sections dans une liste, ignorés ailleurs */
+  if(LONGP||LONGN||k==='Escape'){
+    e.preventDefault();
+    let d=LONGP?-1:LONGN?1:LASTLONG;
+    if(LONGP||LONGN)LASTLONG=d;
+    if(!ov.hidden){LZ=false;jumpSection(d);updPill()}
+    else if(!ed.hidden)ed.hidden=true;
+    else if(RM===1)setMode(0);
+    return}
   if(!J||!inB)return;
   if(e.target.id==='iq'&&!(isN||isP||k==='Tab'||k==='Enter'||k==='Escape'))return;
   if(!ed.hidden){if(k==='Escape')ed.hidden=true;return}
   /* --- Liste ouverte --- */
   if(!ov.hidden){
-    if(k==='Escape'){e.preventDefault();clearSel();closeOv();updPill();return}
-    if(k==='Tab'){e.preventDefault();if(!e.repeat)jumpSection(e.shiftKey?-1:1);return}
-    if(isN||isP){e.preventDefault();moveIn(listItems(),isN?1:-1);return}
-    if(k==='Enter'||k===' '){e.preventDefault();if(e.repeat)return;const s=SEL&&SEL.isConnected?SEL:null;if(s){clearSel();RM=0;s.click();updPill()}return}
+    if(k==='Tab'){e.preventDefault();if(!e.repeat){LZ=false;jumpSection(e.shiftKey?-1:1);updPill()}return}
+    if(isN||isP){
+      e.preventDefault();const d=isN?1:-1,now=performance.now();
+      /* ‹ et › pressés ensemble : bascule vers la rangée des lettres (et retour) */
+      if(LA&&LA.d!==d&&now-LA.t<300){const back=LA.sel;LA=null;if(back&&back.isConnected)setSel(back);toggleLetters();return}
+      LA={d,t:now,sel:SEL};
+      moveIn(LZ?letterItems():listItems(),d);return}
+    if(k==='Enter'||k===' '){
+      e.preventDefault();if(e.repeat)return;const s=SEL&&SEL.isConnected?SEL:null;if(!s)return;
+      if(s.classList.contains('lt')){s.click();LZ=false;const L=s.dataset.l,h=$('#il-'+L,ovp);const it=h&&listItems().find(x=>h.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_FOLLOWING);if(it){setSel(it);try{h.scrollIntoView({block:'start'})}catch(_){}}updPill();return}
+      clearSel();RM=0;LZ=false;s.click();updPill();return}
     return;
   }
   /* --- Livre --- */
@@ -729,6 +755,7 @@ addEventListener('keydown',e=>{
   if(e.key==='ArrowRight')flip(1);
   if(e.key==='ArrowLeft')flip(-1);
 });
+addEventListener('blur',()=>{if(PTR()&&!ov.hidden){LZ=false;clearSel();closeOv();updPill()}});
 /* un clic de souris ou un toucher annule le cadre du pointeur */
 addEventListener('pointerdown',e=>{if(SEL&&e.pointerType!=='')clearSel()},true);
 let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;
