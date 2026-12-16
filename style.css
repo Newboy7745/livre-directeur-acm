@@ -432,3 +432,5 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 button:focus-visible,[tabindex="0"]:focus-visible,a:focus-visible{outline:3px solid #ffd21f!important;outline-offset:2px;box-shadow:0 0 0 6px rgba(20,33,61,.85)!important;border-radius:.4em}
 .hero,.cover img,.slot img{-webkit-user-drag:none;user-select:none}
 #rmode{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:90;color:#fff;font:700 15px var(--cond);padding:.4em 1em;border-radius:999px;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:94vw;text-align:center;line-height:1.25}
+#bar #rmode{position:absolute;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);z-index:1;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;padding:.35em .9em;box-shadow:none;pointer-events:none}
+@media (max-width:900px){#bar #rmode{display:none}}

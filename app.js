@@ -448,7 +448,7 @@ function openOv(kind){
   ov.hidden=false;
   if(kind==='pg'){const on=$('.pr.on',ovp);if(on)on.scrollIntoView({block:'center'})}
   enhance();
-  const first=kind==='pg'?$('.pr.on',ovp):null;(first||visFoc(ovp).find(x=>!x.matches('.x,#iq'))||$('.x',ovp)).focus({preventScroll:!!first});
+  const first=kind==='pg'?$('.pr.on',ovp):null;if(PTR())(first||visFoc(ovp).find(x=>!x.matches('.x,#iq'))||$('.x',ovp)).focus({preventScroll:!!first});
 }
 function filt(q){
   q=nrm(q.trim());let last=null,any=false;
@@ -592,6 +592,7 @@ $('#bPg').addEventListener('click',()=>openOv('pg'));
 $('#bHome').addEventListener('click',goHome);
 $('#backGo').addEventListener('click',()=>histGo(-1));
 $('#fwdGo').addEventListener('click',()=>histGo(1));
+const PTR=()=>{try{return localStorage.getItem('jpa_ptr')==='1'&&matchMedia('(pointer:fine)').matches&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)}catch(e){return false}};
 const FOC='button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]';
 const visFoc=root=>$$(FOC,root).filter(x=>!x.hidden&&!x.closest('[hidden]')&&x.offsetParent!==null);
 let ovOpener=null;
@@ -604,7 +605,7 @@ function stepFocus(root,d){
 /* rend focalisables les éléments cliquables (pointeur : Tab = suivant, Entrée = valider) */
 const CLK='.lt,.chip,.pr,[data-go],[data-oi],[data-ic],[data-p],[data-act],.xr,.dbt,.x,.il a,.ycard,.go,[data-ed]';
 let enhT=0;
-function enhance(){enhT=0;$$(CLK).forEach(el=>{if(!el.matches('button,a[href],input,textarea,select')&&!el.hasAttribute('tabindex')){el.tabIndex=0;if(!el.getAttribute('role'))el.setAttribute('role','button')}})}
+function enhance(){enhT=0;if(!PTR())return;$$(CLK).forEach(el=>{if(!el.matches('button,a[href],input,textarea,select')&&!el.hasAttribute('tabindex')){el.tabIndex=0;if(!el.getAttribute('role'))el.setAttribute('role','button')}})}
 new MutationObserver(()=>{if(!enhT)enhT=requestAnimationFrame(enhance)}).observe(document.body,{childList:true,subtree:true});
 enhance();
 const scrollPages=dy=>{const l=$$('.slot .sc',book);l.forEach(s=>s.scrollBy({top:dy,behavior:'smooth'}))};
@@ -612,10 +613,13 @@ const scrollPages=dy=>{const l=$$('.slot .sc',book);l.forEach(s=>s.scrollBy({top
 let RM=0,rmUsed=false,tabAt=0,tabPrev=0;
 const RMN=[['Pages','‹ › tournent les pages','#1f7fd0'],['Défiler','‹ monte · › descend','#2f8f4e'],['Choisir','‹ › déplacent le cadre · 2×Fn ouvre','#d9780f']];
 function updPill(){
-  if(!rmUsed)return;
-  let p=document.getElementById('rmode');if(!p){p=document.createElement('div');p.id='rmode';document.body.append(p)}
-  if(!ov.hidden){p.style.background='#6a3fb5';p.textContent='Liste : ‹ › ligne · Fn section · 2×Fn ouvre · Échap ferme'}
-  else{p.style.background=RMN[RM][2];p.textContent='Mode '+RMN[RM][0]+' — '+RMN[RM][1]}
+  const on=PTR()&&document.body.classList.contains('inbook');
+  let p=document.getElementById('rmode');
+  if(!on){if(p)p.remove();return}
+  if(!p){p=document.createElement('div');p.id='rmode';$('#bar').append(p)}
+  const t=!ov.hidden?['Liste','#6a3fb5','‹ › ligne · Fn section · 2×Fn ouvre']:[RMN[RM][0],RMN[RM][2],RMN[RM][1]];
+  const s='Mode '+t[0]+' — '+t[2];
+  if(p.textContent!==s){p.textContent=s;p.style.background=t[1]}
 }
 const PREV=['ArrowLeft','ArrowUp','PageUp','MediaTrackPrevious'],NEXT=['ArrowRight','ArrowDown','PageDown','MediaTrackNext'];
 function moveSel(root,list,d){
@@ -634,6 +638,15 @@ function jumpSection(d){
   (target||items[0]).focus();try{target&&target.scrollIntoView({block:'start'})}catch(_){}
 }
 addEventListener('keydown',e=>{
+  /* activation / désactivation du pilotage au pointeur sur CET appareil : Ctrl+Alt+Maj+P */
+  if(e.ctrlKey&&e.altKey&&e.shiftKey&&(e.key==='P'||e.key==='p')){e.preventDefault();const on=LS.get('jpa_ptr')==='1';on?LS.del('jpa_ptr'):LS.set('jpa_ptr','1');RM=0;updPill();enhance();try{toast(on?'Pilotage au pointeur désactivé sur cet appareil':'Pilotage au pointeur activé sur cet appareil')}catch(_){}return}
+  if(!PTR()){
+    /* appareil sans pointeur : clavier classique uniquement */
+    if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
+    if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
+    if(e.key==='ArrowRight')flip(1);
+    if(e.key==='ArrowLeft')flip(-1);
+    return}
   if(e.key==='F5'){e.preventDefault();return}
   if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else if(!ov.hidden){closeOv();if(ovOpener&&ovOpener.focus)ovOpener.focus();updPill()}return}
   const inp=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA';
@@ -655,7 +668,7 @@ addEventListener('keydown',e=>{
   }
   if(!ed.hidden)return;
   /* ----- livre ----- */
-  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();tabPrev=RM;tabAt=performance.now();RM=(RM+1)%3;updPill();return}
+  if(e.key==='Tab'&&!e.shiftKey){e.preventDefault();if(e.repeat)return;tabPrev=RM;tabAt=performance.now();RM=(RM+1)%3;updPill();return}
   if(e.key==='Tab'&&e.shiftKey){e.preventDefault();moveSel(book,[...visFoc(book),...visFoc($('#bar'))],-1);return}
   if(!(isP||isN))return;
   e.preventDefault();
@@ -665,6 +678,7 @@ addEventListener('keydown',e=>{
   const h=($('.slot .sc',book)||{clientHeight:600}).clientHeight;scrollPages(dir*Math.round(h*.4));
 });
 const _openOv=openOv;openOv=function(k){_openOv(k);updPill()};
+setInterval(updPill,400);
 let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;
   if(innerWidth===lw&&Math.abs(innerHeight-lh)<160){lh=innerHeight;const bw=book.style.height;layout();return}
   lw=innerWidth;lh=innerHeight;layout();render(true,true)},150)});
