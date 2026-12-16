@@ -423,3 +423,8 @@ body:not(.inbook) #stage,body:not(.inbook) #bar{display:none}
 #lsb{position:fixed;right:3px;top:calc(env(safe-area-inset-top) + 14px);bottom:14px;width:9px;border-radius:9px;background:rgba(31,127,208,.18);z-index:70;touch-action:none}
 #lsb[hidden]{display:none}
 #lsb i{position:absolute;left:0;right:0;top:0;height:40px;border-radius:9px;background:#1f7fd0;box-shadow:0 0 0 1px rgba(255,255,255,.7)}
+
+#blk{position:fixed;inset:0;background:#000;z-index:9999}#blk[hidden]{display:none}
+.cover .sc{overflow:hidden;background:#143c8c;justify-content:center}
+.cover .hero{object-fit:contain;object-position:center}
+.cover .main,.cover .folio{display:none}

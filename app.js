@@ -591,8 +591,15 @@ $('#fwdGo').addEventListener('click',()=>histGo(1));
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!ed.hidden)ed.hidden=true;else closeOv();return}
   if(!J||!document.body.classList.contains('inbook')||!ov.hidden||!ed.hidden||e.target.tagName==='INPUT')return;
-  if(e.key==='ArrowRight')flip(1);
-  if(e.key==='ArrowLeft')flip(-1);
+  const blk=document.getElementById('blk');
+  if(blk&&!blk.hidden){blk.hidden=true;e.preventDefault();return}
+  /* télécommande / pointeur laser (NORWII N27 et autres) : touches Page suivante / précédente, flèches */
+  if(e.key==='ArrowRight'||e.key==='PageDown'||e.key==='MediaTrackNext'){e.preventDefault();if(!e.repeat)flip(1);return}
+  if(e.key==='ArrowLeft'||e.key==='PageUp'||e.key==='MediaTrackPrevious'){e.preventDefault();if(!e.repeat)flip(-1);return}
+  /* écran noir (touche B ou point du pointeur) */
+  if(e.key==='b'||e.key==='B'||e.key==='.'){e.preventDefault();let b=document.getElementById('blk');if(!b){b=document.createElement('div');b.id='blk';b.addEventListener('click',()=>{b.hidden=true});document.body.append(b)}b.hidden=false;return}
+  /* F5 (lancer le diaporama) : plein écran au lieu de recharger */
+  if(e.key==='F5'){e.preventDefault();const d=document.documentElement;try{document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen()}catch(x){}return}
 });
 let rz,lw=innerWidth,lh=innerHeight;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(busy||!J||!document.body.classList.contains('inbook'))return;
   if(innerWidth===lw&&Math.abs(innerHeight-lh)<160){lh=innerHeight;const bw=book.style.height;layout();return}
