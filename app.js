@@ -594,7 +594,7 @@ $('#bPg').addEventListener('click',()=>openOv('pg'));
 $('#bHome').addEventListener('click',goHome);
 $('#backGo').addEventListener('click',()=>histGo(-1));
 $('#fwdGo').addEventListener('click',()=>histGo(1));
-window.JPAV='36';
+window.JPAV='38';
 const PTR=()=>{try{return localStorage.getItem('jpa_ptr')==='1'&&matchMedia('(pointer:fine)').matches&&!/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)}catch(e){return false}};
 const FOC='button:not([disabled]),a[href],input:not([disabled]),[tabindex="0"]';
 const visFoc=root=>$$(FOC,root).filter(x=>!x.hidden&&!x.closest('[hidden]')&&x.offsetParent!==null);
@@ -794,8 +794,18 @@ async function decrypt(F,pw){
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(F.salt),iterations:F.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
   return openWith({...F,w:F.wp},k);
 }
+/* clé du lien : gardée en 3 endroits (localStorage, IndexedDB, cache) pour ne jamais être perdue */
+const KS={
+  db:()=>new Promise((ok,ko)=>{try{const q=indexedDB.open('jpa-keep',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}catch(e){ko(e)}}),
+  async idbGet(k){try{const d=await KS.db();return await new Promise(ok=>{const t=d.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>ok(t.result||null);t.onerror=()=>ok(null)})}catch(e){return null}},
+  async idbSet(k,v){try{const d=await KS.db();await new Promise(ok=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=ok;t.onerror=ok})}catch(e){}},
+  async cGet(k){try{const c=await caches.open('jpa-keep');const r=await c.match('./__keep/'+k);return r?await r.text():null}catch(e){return null}},
+  async cSet(k,v){try{const c=await caches.open('jpa-keep');await c.put('./__keep/'+k,new Response(v))}catch(e){}},
+  async set(k,v){LS.set(k,v);await Promise.all([KS.idbSet(k,v),KS.cSet(k,v)]);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}},
+  async get(k){let v=LS.get(k)||await KS.idbGet(k)||await KS.cGet(k);if(v)KS.set(k,v);return v||null}
+};
 /* lien magique : la clé est lue puis retirée de la barre d'adresse */
-(()=>{const m=location.hash.match(/k=([A-Za-z0-9_-]{20,})/);if(m){LS.set('jpa_lk',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
+(()=>{const m=location.hash.match(/k=([A-Za-z0-9_-]{20,})/);if(m){KS.set('jpa_lk',m[1]);history.replaceState(null,'',location.pathname+location.search)}})();
 const lock=$('#lock');
 function askPw(msg){
   return new Promise(res=>{
@@ -815,15 +825,15 @@ async function openYear(y){
     if(!data){
       const r=await fetch(y.file,{cache:'no-cache'});if(!r.ok)throw new Error('réseau');
       const F=JSON.parse(await r.text());
-      const lk=LS.get('jpa_lk');
-      if(lk){try{data=await decLink(F,lk)}catch(e){LS.del('jpa_lk')}}
-      let pw=data?'x':LS.get('jpa_pw'),msg='';
+      const lk=await KS.get('jpa_lk');
+      if(lk){try{data=await decLink(F,lk)}catch(e){}}            /* jamais effacée, même si un essai échoue */
+      let pw=data?'x':await KS.get('jpa_pw'),msg='';
       for(;;){
         if(!pw){pw=await askPw(msg);if(!pw){busyEl.textContent='';return}}
         busyEl.textContent='Déverrouillage…';
         if(data)break;
-        try{data=await decrypt(F,pw);LS.set('jpa_pw',pw);try{JPAS.ev('unlock_ok')}catch(_){}break}
-        catch(e){try{JPAS.ev('unlock_fail')}catch(_){}pw=null;LS.del('jpa_pw');msg='Code incorrect, réessayez.'}
+        try{data=await decrypt(F,pw);KS.set('jpa_pw',pw);try{JPAS.ev('unlock_ok')}catch(_){}break}
+        catch(e){try{JPAS.ev('unlock_fail')}catch(_){}pw=null;KS.set('jpa_pw','');msg='Code incorrect, réessayez.'}
       }
       data.year=y.y;cache[y.y]=data;
     }
