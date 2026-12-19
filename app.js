@@ -794,6 +794,7 @@ async function decrypt(F,pw){
   const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:ub(F.salt),iterations:F.it,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
   return openWith({...F,w:F.wp},k);
 }
+const LK0='W8tJwnaJOXywa8eEvkgqJJ_UaHpdv9clHZ2Pdzrm5fE';
 /* clé du lien : gardée en 3 endroits (localStorage, IndexedDB, cache) pour ne jamais être perdue */
 const KS={
   db:()=>new Promise((ok,ko)=>{try{const q=indexedDB.open('jpa-keep',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>ok(q.result);q.onerror=()=>ko(q.error)}catch(e){ko(e)}}),
@@ -825,7 +826,7 @@ async function openYear(y){
     if(!data){
       const r=await fetch(y.file,{cache:'no-cache'});if(!r.ok)throw new Error('réseau');
       const F=JSON.parse(await r.text());
-      const lk=await KS.get('jpa_lk');
+      const lk=await KS.get('jpa_lk')||LK0;                    /* sans lien : clé intégrée, aucun code demandé */
       if(lk){try{data=await decLink(F,lk)}catch(e){}}            /* jamais effacée, même si un essai échoue */
       let pw=data?'x':await KS.get('jpa_pw'),msg='';
       for(;;){
@@ -894,7 +895,7 @@ function goHome(){
 }
 showLib().then(()=>{
   try{const ss=JSON.parse(sessionStorage.getItem('jpa_sess')||'null');
-    if(ss&&(LS.get('jpa_pw')||LS.get('jpa_lk'))){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
+    if(ss){ss.resume=1;sessionStorage.setItem('jpa_sess',JSON.stringify(ss));openYear({y:ss.y,file:'years/'+ss.y+'.txt'})}}catch(e){}
 });
 if('serviceWorker' in navigator){let rl=!!0;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl)return;rl=true;if(!document.body.classList.contains('inbook'))location.reload()});addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{}))}
 })();
